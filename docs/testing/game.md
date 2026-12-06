@@ -1719,3 +1719,60 @@ function.
 | `TestSpendingTakesTheCost` | cost + 30: 30 | a spend takes more or less than the cost |
 | `TestSpendingTheExactCostLeavesZero` | exactly the cost: 0 | a reward paid for to the point leaves something over, or goes under |
 | `TestSpendingBelowTheCostStopsAtZero` | 0 and cost - 1: 0 | a carried reward drives a fresh score negative: the readout shows -50 and the next reward waits for 100 |
+
+## The campaign
+
+State: written, 24 tests (3.0.143, `docs/mechanics/campaign.md`). Tried:
+the slot in the settings and the zones as data - what a straight run
+brings into a zone. The way into a zone, the reach of a zone in play and
+the menu's screens live in `TMoonGame` and `TMoonMenu`: a live run.
+
+### Game.Config: the slot
+
+Fixture `TConfigCampaignTests` in `Tests\Game\Tests.Game.Config.pas`; a
+temporary folder of its own for each test.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNoSettingsNoCampaign` | no files: no campaign, zone 0, the name "Player 1" | a first run shows Saves into nowhere |
+| `TestASavedCampaignReadsBack` | "Илья" at zone 7 saved: read back as written | the slot loses the name's letters or the zone |
+| `TestAZoneReachedKeepsTheName` | "Ilia" at 3, then the zone 5 alone: "Ilia" at 5 | a zone reached writes the name over |
+| `TestANewCampaignTakesTheSlotWhole` | "Ilia" at 9, then "Sasha" at 1: "Sasha" at 1 | a new campaign keeps the old zone |
+| `TestTheSlotAndTheOtherKeysKeepEachOther` | the difficulty, the slot, a volume saved in turn: all three read back | the slot's section wipes the others, or theirs the slot |
+| `TestALongNameIsCut` | a name of 19 letters: 12 | a name hand-written into the file runs out of the field |
+| `TestAnEmptyNameIsTheDefault` | a name of spaces: "Player 1" | a blank name reaches the menu |
+| `TestAZoneBelowOneMeansNoCampaign` | zone -4: no campaign, zone 0 | a broken zone opens Saves |
+
+### Levels.Zones: the zones read
+
+Fixture `TZoneReadTests` in `Tests\Levels\Tests.Levels.Zones.pas`; a level
+file of three screens written for each test, the shipped levels beside the
+executable.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNoSectionNoZones` | no `zones`: none | a level with no zones fails to start |
+| `TestTheZonesAreReadAsWritten` | four zones: the titles in both languages, the screens, no stage - walked into, `ram`, `pastBunker`, `aboard` | a stage or a title is read as another |
+| `TestAZoneOffTheLevelRaises` | screen 4 of 3, and no screen: `EZoneError` | a zone leads off the level and the entry fails in play |
+| `TestAnUnknownStageRaises` | `bunker`: `EZoneError` | a misspelt stage is walked into as a plain screen |
+| `TestAZoneWithNoTitleRaises` | no title: `EZoneError` | the list shows a number and nothing |
+| `TestAZoneNoLaterThanTheOneBeforeItRaises` | an earlier screen, the same screen and stage, an earlier stage: `EZoneError` | the numbers of the zones stop following the way through the level |
+| `TestTheShippedLevelsHoldElevenZones` | level 1 four, level 2 seven, each from its first screen | a zone of the shipped levels is lost or a level no longer opens with one |
+
+### Levels.Zones: the way in
+
+Fixture `TZoneArrivalTests` in `Tests\Levels\Tests.Levels.Zones.pas`; the
+registry of monsters.json, placements made by hand, level 2 as shipped.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNoPickupBeforeTheScreenLeavesTheStartWeapon` | the shotgun on screen 3: none for screens 1 and 3 | a gun lying on the zone's own screen comes into his hands at the door |
+| `TestTheLastPickupBeforeTheScreenIsTaken` | shotgun 3, minigun 7, Duplet 10: screens 7, 9, 13 - shotgun, minigun, Duplet | the rule takes the first pickup, or one past the door |
+| `TestTheLatestScreenWinsOverTheFileOrder` | the Duplet on 5 written before the shotgun on 3: the Duplet | the last in the file wins over the last on the way |
+| `TestOnOneScreenTheLatestInTheFileWins` | shotgun and grenade launcher on 3: the grenade launcher | two guns of one screen are taken in the wrong order |
+| `TestAPickupOfAnotherDifficultyIsPassedOver` | the minigun on hard only: the shotgun on normal, the minigun on hard | a zone hands out a gun the difficulty never placed |
+| `TestAPickupThatIsNoWeaponIsPassedOver` | a medkit and a gravel after the shotgun: the shotgun | a medkit or a monster is taken for a gun |
+| `TestTheShippedZonesOfLevelTwoAreArmed` | the seven zones of level 2: none, shotgun, minigun, minigun, Duplet three times | the gravel arena loses the minigun or the Ram the Duplet |
+| `TestTheFalseEndingHearsTheTrackOfTheVictory` | level 2, screen 10: `lunar.ogg` | a screen's triggers change the track after its events, and the false ending plays the trial's track |
+| `TestTheRamStartsWithTheChargeOfTheDoorBefore` | level 2: screen 11 - 0, screen 13 - 5 | the Ram's zone starts short of the charge the door of screen 11 gave, or a screen gets its own event's charge before the event |
+

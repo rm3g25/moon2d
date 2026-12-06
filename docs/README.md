@@ -34,7 +34,6 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `level-3.md` | step 4: the residential sector, the first wide level |
 | `train-level.md` | step 5: the ore train on the belt and the living backdrop of arena 3 |
 | `big-rooms.md` | step 6: a room larger than the frame, the camera over it; the assessment against the code |
-| `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached |
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |
 | `selene-menu.md` | the menu moon becoming Selene; the texture is done |
 | `wad-packing.md` | one container for the resources |
@@ -46,6 +45,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `arena-2.md` | level 2 screen 9, the gravel arena (first boss of level 2) |
 | `arena-3/` | level 2 finale: the tunnels and the TEK machine (end of 3.0) - a folder, one file per part of the fight, its index in `arena-3/README.md` |
 | `blasts.md` | the look of an explosion, sparks, the blast wave, the shards |
+| `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached, the zone snapshots |
 | `boss-1.md` | the level 1 boss TEK-R1 in HD, its pilot, the damage ceiling |
 | `chase-backdrop.md` | the far plane of arena 3's chase: the city in the crater, its dome frames, its life, the farm; the stand and the art pipeline |
 | `engine.md` | the frame: window, frame and screen, shake, settings, unit folders, draw batching, system requirements |

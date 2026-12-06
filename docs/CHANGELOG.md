@@ -7,6 +7,25 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-06: **3.0.143 - the campaign.** The levels are cut into eleven
+zones (`zones` in the level JSON, read at startup by `Levels.Zones`), and
+one save slot in settings.json keeps the campaign's name and the furthest
+zone reached (`campaign`: `name`, `zone`), written the moment the hero
+enters a zone. The main menu gains Saves (the name and the zone under
+it, after Resume) and New campaign; "New game" and the level select are
+gone. New campaign asks for a name (SDL text input, 12 letters, "Player 1" by
+default) and warns over a saved campaign it will erase; Saves lists the
+zones reached and only those - no count, no locked rows - with a snapshot
+of the zone beside the list. A zone is entered as a straight run brings
+the hero there: its weapon is the last weapon pickup before its screen,
+its track the one a walk would leave playing, the sun of level 1 where the
+screens before turned it, the form's charge what their events gave; the three zones of the Ram's fight are set as a
+death in them restores them. Two seconds into a zone the game takes its
+snapshot - the play layers, no HUD - into `%APPDATA%\Moon2D\zones`, anew on
+every visit, so a redrawn level brings its own picture; "Progress saved"
+marks a new furthest zone (`campaign.md`). Tests: `Tests.Game.Config` (+8), `Tests.Levels.Zones`
+(16).
+
 2026-11-17: **3.0.142 - the volume of the music and of the sounds.** The
 main screen of the menu has a new item, Sound, opening its own screen: two
 rows of ten cells, Music and Sounds, the difficulty's cells in one column.

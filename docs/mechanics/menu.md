@@ -2,7 +2,7 @@
 
 The main menu rebuilt for 3.0: the sky drawn by code, the logo with a
 glow of its own (`Menu.Logo`), the difficulty items, the zoom into the
-level.
+level. The campaign's items and its two screens (3.0.143): `campaign.md`.
 
 ## Journal
 

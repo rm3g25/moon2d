@@ -130,6 +130,8 @@ the game) /
 over `Levels.FarPlane`) /
 `Levels.Titles` (the titles of a level as data, 3.0.131: over
 `Levels.EyePath`) /
+`Levels.Zones` (the campaign's zones, 3.0.143: over `Levels.Defs`,
+`Levels.Events`, `Monsters.Defs` and `Game.Config`) /
 `Levels.Capsule` (the shape of the farm's capsule frame, 3.0.129: over
 `Levels.FarPlane`) / `Levels.Farm` (the light of the farm, 3.0.129: over
 `Levels.FarPlane`, `Levels.Capsule` and the dice of `Levels.CityLife`) /
@@ -311,7 +313,9 @@ declarations against `SDL2.dll`.
   `TSdlRendererInfo`,
   `TSdlVersion`, `TSdlSurface` (partial mirror - leading fields only),
   `TSdlKeysym`, `TSdlKeyboardEvent`, `TSdlMouseMotionEvent`,
-  `TSdlMouseButtonEvent`, `TSdlEvent` (variant record, 56-byte padding arm).
+  `TSdlMouseButtonEvent`, `TSdlTextInputEvent` (3.0.143: the UTF-8 a key
+  typed; SDL2 starts text input with its video, no `SDL_StartTextInput`),
+  `TSdlEvent` (variant record, 56-byte padding arm).
 - **Imports**: window/renderer lifecycle, draw calls (`SDL_RenderCopy/F/Ex/ExF`,
   `SDL_RenderGeometry` - triangles, the mesh of a haze: the vertices carry
   the color and the alpha, the texture's color and alpha mod are ignored,
@@ -951,6 +955,8 @@ side divides by 16 - the cell size is read from the image at load.
   20% overlap, giving `BigAdvance`; `BigGlyphAspect`).
 - **`TFontAtlasOrientation`** = (`faUpright`, `faRotatedCw`) - the atlas
   orientation fix.
+- **`HasGlyph(letter)`** (3.0.143) - the letter has a CP1251 byte of its
+  own, not a control one: what a typed name may hold (`Menu`).
 - **`TFontFiltering`** = (`ffLinear`, `ffNearest`, `ffLinearSmallOnly`) - how
   a redrawn atlas is filtered, set through `TMoonFont.Filtering` (`Game.Moon`
   picks `ffNearest`; N cycles it in a DEBUGKEYS build). A redrawn atlas
@@ -1034,7 +1040,7 @@ It moves with the git tag: bumped in the commit that becomes the version.
 Read by `Menu` (the corner tag) and the dpr (window title). The dproj carries
 no version resource, so nothing else has to agree with it.
 
-### `Core/Game.Config.pas` (~285 lines)
+### `Core/Game.Config.pas` (~390 lines)
 - **`TDifficulty`** = (`dfNormal`, `dfHard`, `dfWild`); `TDifficultyGrades`
   set; `DifficultyIds` protocol strings ('normal'/'hard'/'wild');
   `AllDifficultyGrades`.
@@ -1057,6 +1063,15 @@ no version resource, so nothing else has to agree with it.
   owned `TJSONValue`). The folder is created on the first save, an unparsable
   file is left alone, a locked one is swallowed. Nothing writes config.json.
   An `era` key left over from a 2.5.x config is ignored, not rejected.
+- 3.0.143, **the campaign's slot**: **`TCampaignSave`** (`Name`, `Zone` -
+  the furthest reached, from 1; `Exists` - above 0) in
+  `TGameConfig.Campaign`, the `campaign` section (`name`, `zone`);
+  `DefaultCampaignName` 'Player 1', `MaxCampaignNameLength` 12,
+  `CampaignNameOf` (trimmed, cut, empty - the default; the load reads the
+  name through it, a zone below 0 is 0). `SaveCampaign` (both keys - a new
+  campaign), `SaveCampaignZone` (the zone alone - a zone reached), through
+  `SaveKey`. `UserZonesFolder` - `%APPDATA%\Moon2D\zones`, the zones'
+  snapshots beside the settings.
 
 ### `Core/Localization.pas` (~305 lines)
 - **`TLocalizedText`** (record) - `Values[TLanguage]`, `Current`. Used for
@@ -1622,6 +1637,37 @@ stars - are let be. No SDL.
   ending before the last screen raises (`STitlesTrackTooShort`). Titles
   that fly with no sky have `Last` where the path is flown.
 - Tests: `Tests.Levels.Titles`.
+
+### `Core/Levels.Zones.pas` (~230 lines, 3.0.143)
+The campaign's zones as data and what a straight run brings into one. No
+SDL.
+- **`TZoneStage`** = (`zsWalk`, `zsRam`, `zsPastBunker`, `zsAboard`) -
+  through the door of the screen, or a stage of the Ram's fight on it;
+  `ZoneStageIds` ('', 'ram', 'pastBunker', 'aboard').
+- **`TZoneDef`** - `Title` (`TLocalizedText`), `Screen`, `Stage`; the JSON
+  shape at the type. **`TCampaignZone`** - `Level` (into the levels found,
+  from 0) and `Def`: a zone of the list of every level's, its number its
+  place in it, from 1.
+- `ZonePreviewFileFmt` ('zone%.2d.png') - the file of a zone's snapshot:
+  the game writes it into `UserZonesFolder` as the hero comes into the
+  zone, the menu reads it.
+- **`ReadLevelZones(file)`** - the `zones` of a level file, read apart from
+  the level (the menu needs them before any level is built); none without
+  the section. `EZoneError` on no title, a screen out of `tiles.screens`,
+  an unknown stage, a zone no later than the one before it (by screen,
+  then by stage - `ComesAfter`).
+- **`ZoneWeapon(entities, screen, difficulty, registry)`** - the monster id
+  of the last weapon pickup (`peGiveWeapon`) placed before the screen on
+  the difficulty: the latest screen, there the latest in the file; '' - the
+  start weapon.
+- **`ZoneMusic(level, screen, difficulty)`** - the level's track, then each
+  earlier screen's changes in their order (`MusicAfterScreen`: the
+  entities' and the screen triggers' `changeMusic`, then the events'
+  `music`, whatever they wait for - `MusicAfterEvent`).
+- **`ZoneEnergy(level, screen)`** - the form's charge the events of the
+  earlier screens give (`EventEnergy`, the `energy` actions), whatever
+  they wait for. `EZoneError` also on a zone that is not an object.
+- Tests: `Tests.Levels.Zones`.
 
 ### `Core/Levels.EyePath.pas` (~205 lines, 3.0.132)
 The way of the eye in the titles' flight (`finale-flight.md`, "The file
@@ -7337,6 +7383,9 @@ act the event waits for, 0 for one that waits for none; `StartScene`
 3.0.67 - the cell from 0; the game's `HeroStandsIn`), `Energy`
 (`TEnergyCue`, 3.0.70 - `THeroOrbs.FeedEnergy`), `Respawn`
 (`TRespawnCue`, 3.0.71 - the cell from 1; the game's `MoveCheckpoint`).
+`SettleBefore(screen)` (3.0.143) - a zone entered past screens: their
+events count as fired, the sun and intensity actions of their
+enterScreen ones land at once (`SettleTargets`).
 `TChangeMusic`
 takes the fade seconds too (3.0.63), and the fade-out seconds (3.0.74). The director
 pulls the trial's state through these, it does not push. The monster
@@ -7621,15 +7670,17 @@ with air beside it is a `TEmberSeed` with the alpha slope as its normal).
   to the units of the rectangle, so the trailer's larger logo scales its
   sparks too. Drawn with the `gsPoint` glow.
 
-### `Menu/Menu.pas` (~1010 lines)
+### `Menu/Menu.pas` (~1665 lines)
 The main menu: the sky rig, the screens, the dolly between them.
 - **Records**: `TLevelChoice` (fileName + localized title; discovery is done by
   the composition root, which owns the file system), `TMenuResult` (command +
   payload), `TMenuItem`, `TMoonDrift` (the drifting moon in the 2008 "sdvig"
   +-500 space; `Respawn`, `Tick`).
-- **Enums**: `TMenuCommand` (mcNone/StartLevel/Resume/ToggleFullscreen/
-  SetDifficulty/SetLanguage/Quit), `TMenuScreen` (msMain/LevelSelect/
-  Credits/QuitConfirm - the difficulty submenu is gone), `TItemAction`
+- **Enums**: `TMenuCommand` (mcNone/NewCampaign/PlayZone/Resume/
+  ToggleFullscreen/SetDifficulty/SetLanguage/SetMusicVolume/SetSoundVolume/
+  Quit), `TMenuScreen` (msMain/NewCampaign/Zones/Credits/QuitConfirm/Sound
+  - the difficulty submenu and, since 3.0.143, the level select are gone),
+  `TItemAction`
   (internal navigation vs surfaced commands; `iaDifficulty` cycles the grade
   in place), **`TShowcaseKind`** (skNone/skLogo/skSky) - the trailer frames:
   the live sky rig alone, with or without the logo. Only the debug keys can
@@ -7685,13 +7736,40 @@ The main menu: the sky rig, the screens, the dolly between them.
     `ClickVolume`, `SetVolume`, **`Wheel(notches)`** - a cell a notch over
     a row. Commands `mcSetMusicVolume`, `mcSetSoundVolume` with
     `TMenuResult.Volume`; display copies `MusicVolume`, `SoundVolume`.
+  - 3.0.143, **the campaign**: `Create` takes the zones
+    (`TArray<TCampaignZone>`) and **`TMenuArt`** (`Ui`, `Weapon`, `Sky` -
+    the sets, attached) in place of the three sets; **`PreviewFolder`** -
+    where the game writes the zones' snapshots. The property
+    **`Campaign`** (the slot, a display copy; its setter rebuilds the main
+    screen; the host keeps its zone among the levels'). Main:
+    `iaResume` first in a game under way, then `iaSaves` over a campaign,
+    "name - zone" under it
+    (`DrawCampaignNote`, the zone alone past the frame's edge);
+    `iaNewCampaign`. **`ItemRect`** - one geometry for drawing and
+    hit-testing any item: the column, or the campaign's layout
+    (`CampaignScreens`, no logo on them). **`msNewCampaign`**
+    (`DrawNewCampaign`, `DrawNameField`, `DrawErasePlate` with
+    `WrapWords`): `FNameText`, `FNameFresh` (the default name dim till the
+    first key), the caret on `FTicks`; `TextInput` -> `TypeNameLetter`
+    (`HasGlyph` of `Render.Font`, 12 at most), `EraseNameLetter`;
+    `StartCampaign` -> `mcNewCampaign` with `CampaignName`. **`msZones`**
+    (`DrawZones`, `DrawZoneLines`, `DrawPreview`): `TZoneLine` (a level's
+    title - zone 0 - or a zone), `BuildZoneLines` (the zones reached only),
+    `FZoneSelected`, `FZoneScroll` over `ZoneListLines`, `SelectZone`,
+    `ScrollZones` (the wheel), `TryHoveredZoneLine`, `PreviewOf` (the
+    snapshot's texture, `LoadPreview` from `zoneNN.png` once, nil while the
+    zone has none; `FPreviews` - a dictionary by zone, emptied by
+    `ForgetPreviews` as the list opens); `PlayZone` ->
+    `mcPlayZone` with `Zone`. **`Key(scancode)`** - Enter, Backspace,
+    the arrows; **`TakesText`** - the host keeps its debug keys off the
+    letters.
 
 ### `Game/Game.Loop.pas` (~385 lines)
 Host: window and renderer plus the fixed-timestep loop.
 - **`TGameApp`** (abstract) - `Update(dt)` (fixed), `Render(renderer, alpha)`
   (alpha = the interpolation fraction), `HandleKey/MouseMove/MouseButton`,
   `HandleMouseWheel(notches)` (3.0.142; `WheelNotches` undoes a flipped
-  wheel),
+  wheel), `HandleTextInput(text)` (3.0.143, `SdlEventTextInput`),
   `RequestQuit` / `QuitRequested`.
 - **`TGameHost`** - `Create(config, title)`: declares per-monitor DPI
   awareness before `SDL_Init`, creates the window and renderer (the D3D11
@@ -7780,7 +7858,7 @@ the hero wears is not here: that is `THero.HeroForm` (`hfNormal`,
   hero's); ticked, struck, drawn, carried through a door, taken by
   `TakesAt`, cleared and collapsed with the others.
 
-### `Game/Game.Moon.pas` (~7030 lines)
+### `Game/Game.Moon.pas` (~7365 lines)
 The whole game-flow state machine (`TMoonGame`) - the game the program
 runs. Moved out of `Moon2D.dpr` word for word before stage 8 of arena 3,
 so a unit (and later a test) can reach it. `interface` holds
@@ -8304,8 +8382,8 @@ so a unit (and later a test) can reach it. `interface` holds
 - **Free functions**: `OpenWebPage`, `BonusDisplayName`, bullet cell and
   off-screen helpers, `BulletStretch` (a bullet's last tick of flight in
   honest screen units) and `BoxHolds` (whether a box holds a point),
-  `SaveTargetAsPng` (under DEBUGKEYS: the current
-  render target into a PNG through `IMG_SavePNG`), `RollDiceSeed`.
+  `SaveTargetAsPng` (the current render target into a PNG through
+  `IMG_SavePNG`; the zones' snapshots and the P key), `RollDiceSeed`.
 - 3.0.75, **the Ram**: `FRamArt`, `FRam`, `FRamPainter` (made with the
   game, freed after the cannons), `FRamRumble` (the held loop). `StartRam`
   (the cue of the `ram` action) - the whole entrance clears `FCurrentMusic`
@@ -8755,13 +8833,39 @@ so a unit (and later a test) can reach it. `interface` holds
   main screen, the menu's theme unless the end track plays. `LoadLevel`
   calls `FMenu.ShowMoon`. Debug: X heard in the flight and, alone, on the
   last screen; End puts the moon back.
+- 3.0.143, **the campaign**: `Create` takes the zones; `FZones`,
+  `FCampaign` (the slot, held to the zones there are), `FLevelIndex`;
+  `FMenu.PreviewFolder` is `UserZonesFolder`. `LoadLevel` =
+  **`BuildLevel`** + the story. `StartCampaign(name)` - the slot written,
+  zone 1; **`EnterZone(n)`** - a level's first zone through `LoadLevel`,
+  any other through **`WalkInto`** (`SettleBefore`, `ZoneMusic`, the screen
+  through `ArriveOnScreen`, the checkpoint, `ArmZoneWeapon`,
+  `FOrbs.Charge` by `ZoneEnergy`, the zone's title big), the Ram's stages
+  as the debug jumps set them (`ram` - health 10, `pastBunker`, `aboard` -
+  and `RestartLevel`). **`NoteZoneReached`** - from `ArriveOnScreen`,
+  `StartPlaying`, the bunker's death and `BeginPier`: `ZoneHere` (the
+  furthest zone of the level on the hero's screen whose stage is reached -
+  `StageReached`); the zone's snapshot due (`FSnapZone`, `FSnapTicks` =
+  `ZoneSnapTicks` 66, two seconds); a new furthest zone written
+  (`SaveCampaignZone`) and "progress saved" in the ticker
+  (`progressSaved`). **`TickZoneSnap`** (in `Update`, playing) - a death
+  starts the countdown over, the snapshot dropped once the hero is off the
+  zone's screen, due when its ticks are out (`FSnapDue`); **`SnapZone`** at
+  the head of `Render`, checked again by `SnapStillDue` - the far and play
+  layers into a target of 1024x768 (twice the frame, whatever the window),
+  `SaveTargetAsPng` to `UserZonesFolder\zoneNN.png`, every visit anew. The
+  menu's keys: `Key` after Escape, the menu's debug keys off while it
+  `TakesText`; `HandleTextInput` to the menu; held keys (repeats) go to
+  `Key` in the menu alone.
 
 ### `Moon2D.dpr` (~200 lines)
 The program: the start-up and nothing else. `RunGame` (the actual main:
 config -> language -> level discovery -> registry -> host -> game),
 `DiscoverLevels` (`LevelFilePattern` from 1 to `MaxLevelSlots`, the first
 gap ends the list), `ReadLevelTitle` (the title of a level file without
-building the level), `ConfigFileName`, `SNoLevelsFound`; a start-up
+building the level), `CollectZones` (3.0.143: every level's zones in
+order, `ReadLevelZones`), `ConfigFileName`, `SNoLevelsFound`,
+`SNoZonesFound`; a start-up
 failure ends in a message box. Its uses clause lists every unit of the
 game with its path - that is how the units find one another, so a new
 unit goes there and into `Moon2D.dproj`.
@@ -9634,6 +9738,11 @@ the project's search path (`..\Core`, `..\Game`, `..\Game\Orbs`,
   `TestTillItIsFlownNoFrameStandsAtTheEye` is gone. 29 in all; the tables
   are in `docs/testing/game.md`, "The dome and the climb", "The frame's
   target" and "The titles".
+- 3.0.143: **`Levels/Tests.Levels.Zones.pas`** - **`TZoneReadTests`** (7),
+  the zones read and their faults, the shipped levels;
+  **`TZoneArrivalTests`** (9), the weapon of a zone, its track and its
+  charge; **`TConfigCampaignTests`** (8) in `Tests.Game.Config` - the slot.
+  24 in all; the tables are in `docs/testing/game.md`, "The campaign".
 - **`run-tests.cmd`** (repository root) - builds the Debug configuration
   and runs it; exit code 0 / 1 (a red test) / 2 (the build failed).
 
@@ -9649,7 +9758,7 @@ shipped file has none - full volume is the default.
 
 The player's layer, `%APPDATA%\Moon2D\settings.json`, has the same shape but
 holds only the keys the player touched (difficulty, language, fullscreen, the
-volumes - or
+volumes, the campaign's slot - `campaign`: `name`, `zone` - or
 anything written in by hand) and overrides config.json key by key. It lives
 outside the game folder: not in the repository, not in a release, kept when a
 new release is unpacked over the old one.
@@ -9726,7 +9835,9 @@ the triggers of a screen no body carries, see `Levels.Defs`), `rigs`
 (optional: named lists of dynamic objects with no place of their own, a
 number of a part may be `{"spread": [from, to]}` - see `Levels.Rigs`),
 `respawns` (optional: `screen`, `x`, `y` - the cell a pit and death
-return the hero to, counted as an entity's - see `Levels.Defs`), `dynamics`
+return the hero to, counted as an entity's - see `Levels.Defs`), `zones`
+(optional, 3.0.143: the campaign's zones - `title`/`titleEn`, `screen`,
+`stage` - read by `Levels.Zones`, not by `TLevel`), `dynamics`
 (optional: `kind`
 (beacon / smoke / globe / sparks / fan / haze / lightning / graph / craft
 / beam), `screen`, `screens`
@@ -10147,6 +10258,7 @@ made again in 3.0.83). 3.0.116: `orblauncher.wav`, `orbhit.wav`
 
 | Task smells like... | Look at |
 | --- | --- |
+| The campaign: the zones of a level, the save slot, Continue and New campaign, the list of zones, the way into a zone (weapon, track, sun, the Ram's stages), the zone snapshots | `zones` in level JSON + Levels.Zones.pas + Game.Config.pas (`TCampaignSave`, `UserZonesFolder`) + Menu.pas (`msNewCampaign`, `msZones`, `ItemRect`) + Game.Moon.pas (`EnterZone`, `WalkInto`, `NoteZoneReached`, `TickZoneSnap`, `SnapZone`) + Events.Director.pas (`SettleBefore`) + docs/mechanics/campaign.md |
 | Hero movement / collision / jump feel | Hero.pas |
 | The way on after arena 2: the victory track's end, the tunnel music fading in, the go-right arrow | `events` of screen 9 in level2.json (victoryEnds, music with fade, goRight / openDoor) + Levels.Events.pas + Events.Director.pas (`VictoryLeft`, `GoRight`) + Hud.GoRight.pas + Audio.pas (`LoadTrack`, `PlayTrackHeld`, `SecondsOf`, `PlayMusic` fade) + Game.Moon.pas (`PlayVictoryTrack`, `FVictoryLeft`, `FGoRight`) + Tests.Hud.GoRight.pas (+docs/mechanics/arena-3/) |
 | The boss arena of level 2 (screen 13): the tunnel music faded to silence and the boss track on the Ram's lock (3.0.75; the hand-over of 3.0.74 before it), the city road on 12 and 13, the far ledge, convoys and searchlight of 13, the city pads in the set | `events` of screen 13 in level2.json (the `ram` action with fadeOut and file - Game.Ram) + `sealedDoors` + Levels.Defs.pas (`CheckShutDoors`) + Levels.Events.pas (`FadeOutSeconds`) + Events.Director.pas (`TChangeMusic`) + Audio.pas (`HandOverMusic`, `Tick`) + Game.Moon.pas (`ChangeMusic`) + level2-objects.mset (`tek-road-tile`, `city-pad`, `city-pad-long`) + level2-backdrops.mset (`screen13`) + Tests.Levels.Events.pas, Tests.Levels.Doors.pas (+docs/mechanics/arena-3/) |
