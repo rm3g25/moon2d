@@ -21,7 +21,7 @@ interface
 uses
   System.Generics.Collections, Sdl2.Core, Sprites.Sets, Game.Config, Game.Loop,
   Monsters.Defs, Render.Sprites, Levels.Defs, Levels.Events, Levels.Dynamics,
-  Levels.FarPlane,
+  Levels.FarPlane, Levels.Zones,
   Render.Tiles, Render.Objects, Effects.Debris, Render.Dynamics, Render.Shake, Hero,
   Bullets, Monsters, Monsters.Pilot, Pads.Shelf, Pads.World, Pads.Drift, Pads.Arena,
   Render.Font, Render.Target, Render.Flare,
@@ -41,10 +41,8 @@ uses
   Hud.Marks, Hud.GoRight, Hud.Energy, Hud.HullBar, Hud.Titles, Audio, Menu;
 
 const
-  // Levels are discovered by this pattern at startup; the menu lists
-  // whatever is on disk, all selectable. Deliberate: a showcase build
-  // gates nothing - the 2008 unlock file (levels/default.txt) is
-  // retired, not postponed.
+  // Levels are discovered by this pattern at startup; their zones make the
+  // campaign, opened one by one as the hero reaches them
   LevelFilePattern = 'level%d.json';
 
 type
@@ -338,6 +336,15 @@ type
     FEndLevelTimer: Integer;
     FLevels: TArray<TLevelChoice>; // the discovered campaign, in order
     FLevelFile: string;            // which of FLevels is loaded now
+    FLevelIndex: Integer; // the same, into FLevels
+    FZones: TArray<TCampaignZone>; // every level's, in order
+    FCampaign: TCampaignSave;
+    // The zone whose snapshot is due, 0 - none: taken once the hero has
+    // stood on its screen ZoneSnapTicks, when the shroud of his coming
+    // has gone
+    FSnapZone: Integer;
+    FSnapTicks: Integer;
+    FSnapDue: Boolean; // the next frame takes it
     // The track a restart must bring back: the level default or the
     // last changeMusic trigger - NOT the boss rage and NOT the victory
     // sting (triggers fire once and will not replay after a death)
@@ -607,7 +614,18 @@ type
     procedure DrawPanels(AAlpha: Single);
     function SkyOrigin(AAlpha: Single): TSdlFPoint;
     function HazeBackdrop(AScreen: Integer): TBackdropView;
+    procedure BuildLevel(const AFileName: string);
     procedure LoadLevel(const AFileName: string);
+    procedure StartCampaign(const AName: string);
+    procedure EnterZone(ANumber: Integer);
+    procedure WalkInto(const AZone: TZoneDef);
+    procedure ArmZoneWeapon(AScreen: Integer);
+    function StageReached(AStage: TZoneStage): Boolean;
+    function ZoneHere: Integer;
+    procedure NoteZoneReached;
+    procedure TickZoneSnap;
+    function SnapStillDue: Boolean;
+    procedure SnapZone(AAlpha: Double);
     function OpenSpriteSet(const ASetName: string): TSpriteSet;
     function LevelArtSetFile(const AKind: string): string;
     function OpenLevelArtSet(const AKind: string): TSpriteSet;
@@ -621,12 +639,14 @@ type
   public
     constructor Create(const AMonsters: TMonsterRegistry;
       const ARenderer: PSdlRenderer; const AWindow: PSdlWindow;
-      const ALevels: TArray<TLevelChoice>; const AConfig: TGameConfig);
+      const ALevels: TArray<TLevelChoice>;
+      const AZones: TArray<TCampaignZone>; const AConfig: TGameConfig);
     destructor Destroy; override;
     procedure Update(ADeltaSeconds: Double); override;
     procedure Render(ARenderer: PSdlRenderer; AAlpha: Double); override;
     procedure HandleKey(AScancode: Integer; AAction: TKeyAction;
       AIsRepeat: Boolean); override;
+    procedure HandleTextInput(const AText: string); override;
     procedure HandleMouseMove(AX, AY: Integer); override;
     procedure HandleMouseButton(AButton: Integer; ADown: Boolean); override;
     procedure HandleMouseWheel(ANotches: Integer); override;
@@ -828,6 +848,9 @@ const
   // right of the middle: the right is his, the machine comes from the left
   PastBunkerHealth = 5;
   PastBunkerHeroX = 352.0;
+  // Two seconds on a zone's screen before its snapshot: the shroud of the
+  // hero's coming gone
+  ZoneSnapTicks = 66;
   // A reward held at this health or less is called to the player: the slot
   // insists and a wound names the reward, no oftener than every
   // BonusNagTicks (15 s)
@@ -1000,7 +1023,8 @@ const
 
 constructor TMoonGame.Create(const AMonsters: TMonsterRegistry;
   const ARenderer: PSdlRenderer; const AWindow: PSdlWindow;
-  const ALevels: TArray<TLevelChoice>; const AConfig: TGameConfig);
+  const ALevels: TArray<TLevelChoice>;
+  const AZones: TArray<TCampaignZone>; const AConfig: TGameConfig);
 begin
   inherited Create;
   FMonsters := AMonsters;
@@ -1008,7 +1032,11 @@ begin
   FRenderer := ARenderer;
   FFullscreen := AConfig.Fullscreen;
   FLevels := ALevels;
+  FZones := AZones;
   FDifficulty := AConfig.Difficulty;
+  // A slot past the zones the levels hold now keeps their last one
+  FCampaign := AConfig.Campaign;
+  FCampaign.Zone := Min(FCampaign.Zone, Length(FZones));
 
   // Level-independent subsystems live for the whole process; everything
   // bound to a particular level - including the tile cache, now that it
@@ -1085,8 +1113,14 @@ begin
   FRamRumble.Channel := -1;
   FSpinHum.Channel := -1;
 
-  FMenu := TMoonMenu.Create(ARenderer, FSprites, FFont, ALevels,
-    FUiSet, FWeaponSet, FSkySet);
+  var MenuArt: TMenuArt;
+  MenuArt.Ui := FUiSet;
+  MenuArt.Weapon := FWeaponSet;
+  MenuArt.Sky := FSkySet;
+  FMenu := TMoonMenu.Create(ARenderer, FSprites, FFont, ALevels, AZones,
+    MenuArt);
+  FMenu.Campaign := FCampaign;
+  FMenu.PreviewFolder := UserZonesFolder;
   FMenu.Difficulty := FDifficulty;
   FMenu.MusicVolume := AConfig.MusicVolume;
   FMenu.SoundVolume := AConfig.SoundVolume;
@@ -1194,7 +1228,7 @@ begin
   FUiSet.Free;
   FWeaponSet.Free;
   FSkySet.Free;
-  FLevel.Free; // owned here since the menu became the level picker
+  FLevel.Free; // owned here; BuildLevel replaces it
   inherited;
 end;
 
@@ -1208,7 +1242,7 @@ end;
 // The 2008 StartLevel: tear down whatever level was running, build the
 // next one, reset every per-run counter. RestartLevel stays the light
 // version for death - it keeps the level, this one replaces it.
-procedure TMoonGame.LoadLevel(const AFileName: string);
+procedure TMoonGame.BuildLevel(const AFileName: string);
 begin
   // Before the level: what it plays and darkens goes with it
   FreeAndNil(FScenes);
@@ -1246,6 +1280,12 @@ begin
   FLevel := TLevel.Create;
   FLevel.LoadFromFile(AFileName);
   FLevelFile := AFileName; // AdvanceToNextLevel keys off this
+  FLevelIndex := -1;
+  for var i := 0 to High(FLevels) do
+    if SameText(FLevels[i].FileName, AFileName) then
+      FLevelIndex := i;
+  FSnapZone := 0;
+  FSnapDue := False;
   // A name the game does not know raises here, not mid-boss
   var PatternName := FLevel.HenshinPattern;
   if PatternName = '' then
@@ -1491,7 +1531,12 @@ begin
 
   FLevelLoaded := True;
   FMenu.HasActiveGame := True;
+end;
 
+// The level from its start: the story before it when it has one
+procedure TMoonGame.LoadLevel(const AFileName: string);
+begin
+  BuildLevel(AFileName);
   if FLevel.IntroText.Current <> '' then
   begin
     FBriefing.Start(Tr(SBriefingHeader), FLevel.IntroText.Current);
@@ -1613,6 +1658,208 @@ begin
   OpenMenu;
 end;
 
+// The slot is the new campaign's from now on, on its first zone: the old
+// one is gone the moment it starts
+procedure TMoonGame.StartCampaign(const AName: string);
+begin
+  FCampaign.Name := AName;
+  FCampaign.Zone := 1;
+  SaveCampaign(UserSettingsFileName, FCampaign);
+  FMenu.Campaign := FCampaign;
+  EnterZone(1);
+end;
+
+// The hero comes into the zone as a straight run brings him: the first
+// zone of a level is the level's start, the story before it and all; any
+// other is walked into; a stage of the Ram's fight is set as a death in
+// that stage sets it
+procedure TMoonGame.EnterZone(ANumber: Integer);
+begin
+  var Zone := FZones[ANumber - 1];
+  var LevelFile := FLevels[Zone.Level].FileName;
+  var AtLevelStart := (Zone.Def.Screen = 1) and (Zone.Def.Stage = zsWalk);
+  if AtLevelStart then
+  begin
+    LoadLevel(LevelFile);
+    Exit;
+  end;
+  BuildLevel(LevelFile);
+  WalkInto(Zone.Def);
+  case Zone.Def.Stage of
+    zsRam:
+      FHeroHealth := RamRestartHealth;
+    zsPastBunker:
+      begin
+        FPastBunker := True;
+        RestartLevel;
+      end;
+    zsAboard:
+      begin
+        FPastBunker := True;
+        FPastLauncher := True;
+        RestartLevel;
+      end;
+  end;
+  NoteZoneReached;
+end;
+
+// Through the door of the zone's screen, past the screens before it with
+// no walk through them: their events, their track and the charge they gave
+// as a straight run leaves them, the last gun it picked up in his hands
+procedure TMoonGame.WalkInto(const AZone: TZoneDef);
+begin
+  FState := gsPlaying;
+  FDirector.SettleBefore(AZone.Screen);
+  FCurrentMusic := ZoneMusic(FLevel, AZone.Screen, FDifficulty);
+  FAudio.PlayMusic(FCurrentMusic, mmLoop);
+  FHero.Screen := AZone.Screen;
+  ArriveOnScreen;
+  FHero.SetScreenX(FCheckpointX);
+  FHero.SetY(FCheckpointY);
+  ArmZoneWeapon(AZone.Screen);
+  FOrbs.Charge(ZoneEnergy(FLevel, AZone.Screen));
+  FShroud.Start(EntryLook);
+  FMessages.ShowBig(AZone.Title.Current, BigTitleTicks);
+end;
+
+procedure TMoonGame.ArmZoneWeapon(AScreen: Integer);
+begin
+  var GunId := ZoneWeapon(FLevel.Entities, AScreen, FDifficulty, FMonsters);
+  if GunId = '' then
+    Exit;
+  var Gun := FMonsters.Find(GunId).PickupEffect;
+  FHero.ApplyWeaponPickup(Gun.WeaponType, Gun.FireCooldown, Gun.BulletSpeed,
+    Gun.BulletGravity);
+end;
+
+function TMoonGame.StageReached(AStage: TZoneStage): Boolean;
+begin
+  case AStage of
+    zsPastBunker:
+      Result := FPastBunker;
+    zsAboard:
+      Result := FPastLauncher;
+  else
+    Result := True;
+  end;
+end;
+
+// The furthest zone that begins where the hero is: on his screen and, on
+// the Ram's, at the stage the fight has come to; 0 - none begins here
+function TMoonGame.ZoneHere: Integer;
+begin
+  Result := 0;
+  for var i := 0 to High(FZones) do
+    if (FZones[i].Level = FLevelIndex) and
+      (FZones[i].Def.Screen = FHero.Screen) and
+      StageReached(FZones[i].Def.Stage) then
+      Result := i + 1;
+end;
+
+// The zone the hero has come into: the slot's furthest moves up to it and
+// is written at once - a crash loses nothing; a zone played again moves
+// nothing
+procedure TMoonGame.NoteZoneReached;
+begin
+  var Zone := ZoneHere;
+  if Zone = 0 then
+    Exit;
+  FSnapZone := Zone;
+  FSnapTicks := ZoneSnapTicks;
+  FSnapDue := False;
+  if Zone <= FCampaign.Zone then
+    Exit;
+  FCampaign.Zone := Zone;
+  SaveCampaignZone(UserSettingsFileName, Zone);
+  FMenu.Campaign := FCampaign;
+  FMessages.AddTicker(Tr(SProgressSaved), TickerNoticeTicks);
+end;
+
+// The snapshot waits out the shroud of his coming on the zone's screen,
+// and of his revival after a death; a hero gone from it takes none
+procedure TMoonGame.TickZoneSnap;
+begin
+  if (FSnapZone = 0) or (FState <> gsPlaying) then
+    Exit;
+  if FHero.Dead then
+  begin
+    FSnapTicks := ZoneSnapTicks;
+    FSnapDue := False;
+    Exit;
+  end;
+  if ZoneHere <> FSnapZone then
+  begin
+    FSnapZone := 0;
+    FSnapDue := False;
+    Exit;
+  end;
+  Dec(FSnapTicks);
+  FSnapDue := FSnapTicks <= 0;
+end;
+
+// The tick that made it due may have walked him out or killed him
+function TMoonGame.SnapStillDue: Boolean;
+begin
+  Result := (FSnapZone > 0) and (FState = gsPlaying) and not FHero.Dead and
+    (ZoneHere = FSnapZone);
+end;
+
+// AWidth x AHeight must be the target's own size: nil reads all of it
+function SaveTargetAsPng(ARenderer: PSdlRenderer; AWidth, AHeight: Integer;
+  const AFileName: string): Boolean;
+begin
+  var Surface := SDL_CreateRGBSurfaceWithFormat(0, AWidth, AHeight, 32,
+    SdlPixelFormatAbgr8888);
+  if Surface = nil then
+    Exit(False);
+  try
+    if SDL_RenderReadPixels(ARenderer, nil, SdlPixelFormatAbgr8888,
+      Surface.Pixels, Surface.Pitch) <> 0 then
+      Exit(False);
+    Result := IMG_SavePNG(Surface, PAnsiChar(SdlText(AFileName))) = 0;
+  finally
+    SDL_FreeSurface(Surface);
+  end;
+end;
+
+// The play layers of the frame, with no HUD, at twice the frame whatever
+// the window: the picture of the zone in the menu's list. One that fails
+// leaves the one before, or none
+procedure TMoonGame.SnapZone(AAlpha: Double);
+const
+  SnapScale = 2;
+begin
+  if not FSnapDue then
+    Exit;
+  FSnapDue := False;
+  if not SnapStillDue then
+    Exit;
+  var FileName := TPath.Combine(UserZonesFolder,
+    Format(ZonePreviewFileFmt, [FSnapZone]));
+  FSnapZone := 0;
+  ForceDirectories(UserZonesFolder);
+  var Width := FrameWidth * SnapScale;
+  var Height := FrameHeight * SnapScale;
+  var Target := SDL_CreateTexture(FRenderer, SdlPixelFormatAbgr8888,
+    SdlTextureAccessTarget, Width, Height);
+  if Target = nil then
+    Exit;
+  try
+    if SDL_SetRenderTarget(FRenderer, Target) <> 0 then
+      Exit;
+    // A target switch resets the logical size to the texture's own; the
+    // switch back restores the frame's
+    SDL_RenderSetLogicalSize(FRenderer, FrameWidth, FrameHeight);
+    ClearFrame;
+    DrawFarLayers(AAlpha);
+    DrawPlayLayers(AAlpha);
+    SaveTargetAsPng(FRenderer, Width, Height, FileName);
+  finally
+    SDL_SetRenderTarget(FRenderer, nil);
+    SDL_DestroyTexture(Target);
+  end;
+end;
+
 // Keys released while the game does not listen never reach it; a stale
 // held flag would sprint the hero the moment it listens again
 procedure TMoonGame.ReleaseHeldKeys;
@@ -1676,8 +1923,10 @@ end;
 procedure TMoonGame.ApplyMenuResult(const AResult: TMenuResult);
 begin
   case AResult.Command of
-    mcStartLevel:
-      LoadLevel(AResult.LevelFile);
+    mcNewCampaign:
+      StartCampaign(AResult.CampaignName);
+    mcPlayZone:
+      EnterZone(AResult.Zone);
     mcResume:
       ResumeGame;
     mcToggleFullscreen:
@@ -1795,6 +2044,7 @@ begin
   FDoorOpened := False;
   FireScreenTriggers;
   PinRespawnPoint;
+  NoteZoneReached;
 end;
 
 procedure TMoonGame.HandleScreenTransitions;
@@ -2737,6 +2987,7 @@ begin
   FShroud.Start(EntryLook);
   FireScreenTriggers;
   PinRespawnPoint;
+  NoteZoneReached;
 end;
 
 // Cell mapping of the 2008 bullet block: the wall grid of the screen,
@@ -3586,6 +3837,7 @@ begin
   if (FRoadPad = nil) or (FBargePad = nil) then
     Exit;
   FPastLauncher := True;
+  NoteZoneReached;
   FBelt.Start;
   FDrift.Cease;
   // The tiles as the belt drew them: wrapped round the screen, so the
@@ -4517,6 +4769,7 @@ begin
     begin
       FPastBunker := True;
       FEnergyGauge.Lift;
+      NoteZoneReached;
     end;
     Inc(FScore, RamHeadScore);
     var Reward := '+' + IntToStr(RamHeadScore);
@@ -5795,6 +6048,7 @@ begin
   var SlotInsists := not FBonusLearned or (FHeroHealth <= BonusNagHealth);
   FCharge.Tick(FScore, FKillStreak, FBonus, SlotInsists);
   FGoRight.Tick;
+  TickZoneSnap;
   // Down to 0 and no further: below 0 is no victory at all
   if FVictoryLeft > ADeltaSeconds then
     FVictoryLeft := FVictoryLeft - ADeltaSeconds
@@ -6034,6 +6288,7 @@ end;
 
 procedure TMoonGame.Render(ARenderer: PSdlRenderer; AAlpha: Double);
 begin
+  SnapZone(AAlpha);
   ClearFrame;
 
   case FState of
@@ -6689,24 +6944,6 @@ begin
     'font: ' + FilteringNames[FFont.Filtering])));
 end;
 
-// AWidth x AHeight must be the target's own size: nil reads all of it
-function SaveTargetAsPng(ARenderer: PSdlRenderer; AWidth, AHeight: Integer;
-  const AFileName: string): Boolean;
-begin
-  var Surface := SDL_CreateRGBSurfaceWithFormat(0, AWidth, AHeight, 32,
-    SdlPixelFormatAbgr8888);
-  if Surface = nil then
-    Exit(False);
-  try
-    if SDL_RenderReadPixels(ARenderer, nil, SdlPixelFormatAbgr8888,
-      Surface.Pixels, Surface.Pitch) <> 0 then
-      Exit(False);
-    Result := IMG_SavePNG(Surface, PAnsiChar(SdlText(AFileName))) = 0;
-  finally
-    SDL_FreeSurface(Surface);
-  end;
-end;
-
 // Offscreen, an art pixel to a picture pixel - the window's size stays
 // out of the picture. Returns how many screens reached a file.
 function TMoonGame.SaveScreenPictures(const ADir: string): Integer;
@@ -6982,7 +7219,12 @@ procedure TMoonGame.HandleKey(AScancode: Integer; AAction: TKeyAction;
   AIsRepeat: Boolean);
 begin
   if AIsRepeat then
+  begin
+    // Held in the menu, Backspace erases on and the arrows run the list
+    if FState = gsMenu then
+      ApplyMenuResult(FMenu.Key(AScancode));
     Exit;
+  end;
 
   // Alt+Enter (or Ctrl+Enter) toggles fullscreen anywhere - menu, story,
   // battle. Bare modifiers are tracked, not acted on.
@@ -7028,13 +7270,20 @@ begin
         FMenu.EndShowcase;
       Exit;
     end;
-    if (AAction = kaDown) and HandleDebugMenuKey(AScancode) then
+    if AAction <> kaDown then
+      Exit;
+    // A name being typed takes every letter, the debug ones too
+    if not FMenu.TakesText and HandleDebugMenuKey(AScancode) then
       Exit;
     // Escape steps back from a sub-screen; on the main screen it
     // resumes a running game (idle Escape at boot does nothing)
-    if (AScancode = SdlScancodeEscape) and (AAction = kaDown) then
+    if AScancode = SdlScancodeEscape then
+    begin
       if not FMenu.HandleEscape and FLevelLoaded then
         ResumeGame;
+      Exit;
+    end;
+    ApplyMenuResult(FMenu.Key(AScancode));
     Exit;
   end;
 
@@ -7078,6 +7327,12 @@ begin
       ScancodeS, SdlScancodeDown:
         FHeldDown := False;
     end;
+end;
+
+procedure TMoonGame.HandleTextInput(const AText: string);
+begin
+  if FState = gsMenu then
+    FMenu.TextInput(AText);
 end;
 
 procedure TMoonGame.HandleMouseButton(AButton: Integer; ADown: Boolean);

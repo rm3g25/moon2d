@@ -4856,6 +4856,12 @@
     {"screen": 16, "x": 1, "y": 9},
     {"screen": 17, "x": 4, "y": 11}
   ],
+  "zones": [
+    {"title": "Космопорт", "titleEn": "Spaceport", "screen": 1},
+    {"title": "Кордон", "titleEn": "Cordon", "screen": 9},
+    {"title": "Медлаборатория", "titleEn": "Med lab", "screen": 12},
+    {"title": "Диск", "titleEn": "The disc", "screen": 16}
+  ],
   "events": [
     {
       "id": "cordonArrives",

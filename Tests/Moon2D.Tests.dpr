@@ -85,6 +85,7 @@ uses
   Tests.Levels.EyePath in 'Levels\Tests.Levels.EyePath.pas',
   Tests.Levels.GroundPlane in 'Levels\Tests.Levels.GroundPlane.pas',
   Tests.Levels.Titles in 'Levels\Tests.Levels.Titles.pas',
+  Tests.Levels.Zones in 'Levels\Tests.Levels.Zones.pas',
   Tests.Monsters in 'Monsters\Tests.Monsters.pas',
   Tests.Monsters.Bodies in 'Monsters\Tests.Monsters.Bodies.pas',
   Tests.Monsters.Damage in 'Monsters\Tests.Monsters.Damage.pas',

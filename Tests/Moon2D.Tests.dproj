@@ -140,6 +140,7 @@
         <DCCReference Include="Levels\Tests.Levels.EyePath.pas"/>
         <DCCReference Include="Levels\Tests.Levels.GroundPlane.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Titles.pas"/>
+        <DCCReference Include="Levels\Tests.Levels.Zones.pas"/>
         <DCCReference Include="Monsters\Tests.Monsters.pas"/>
         <DCCReference Include="Monsters\Tests.Monsters.Bodies.pas"/>
         <DCCReference Include="Monsters\Tests.Monsters.Damage.pas"/>

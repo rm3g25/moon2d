@@ -14,7 +14,9 @@
   moon itself is a spinning globe (Menu.Globe), the stars are drawn
   (Menu.Starfield), the logo sheds its own light (Menu.Logo). Entering
   a submenu dollies the sky in: nebula, stars and moon grow toward the
-  frame center, each by its depth; leaving dollies it back. The titles
+  frame center, each by its depth; leaving dollies it back. The
+  campaign's two screens - a new campaign's name, the list of the zones
+  reached - take the whole frame and leave the logo out. The titles
   that end the campaign rise into this sky (DrawSkyAs) and leave the Earth
   of level 1 in the moon's place (ShowEarth) till a game starts. The 2008 NDC
   geometry is converted once into 512x384 game units (1 NDC-x = 256
@@ -31,16 +33,17 @@ unit Menu;
 interface
 
 uses
-  System.SysUtils, Sdl2.Core, Render.Sprites, Sprites.Sets, Render.Font,
+  System.SysUtils, System.Generics.Collections, Sdl2.Core, Render.Sprites,
+  Sprites.Sets, Render.Font,
   Game.Config, Game.Space,
-  Localization, Game.Version, Menu.Starfield, Menu.Globe, Menu.Logo,
-  Render.Brush;
+  Localization, Game.Version, Levels.Zones, Menu.Starfield, Menu.Globe,
+  Menu.Logo, Render.Brush;
 
 type
   EMenuError = class(Exception);
 
-  // One entry of the level-select screen; discovered by the composition
-  // root (it owns the file system), displayed here.
+  // A level found on disk by the composition root (it owns the file
+  // system); its title heads its zones in the campaign's list
   TLevelChoice = record
     FileName: string;
     Title: TLocalizedText; // re-read per language on every list build
@@ -48,19 +51,21 @@ type
 
   // What the click asked the game to do. mcNone covers both a miss and
   // a navigation click that the menu resolved internally.
-  TMenuCommand = (mcNone, mcStartLevel, mcResume, mcToggleFullscreen,
-    mcSetDifficulty, mcSetLanguage, mcSetMusicVolume, mcSetSoundVolume,
-    mcQuit);
+  TMenuCommand = (mcNone, mcNewCampaign, mcPlayZone, mcResume,
+    mcToggleFullscreen, mcSetDifficulty, mcSetLanguage, mcSetMusicVolume,
+    mcSetSoundVolume, mcQuit);
 
   TMenuResult = record
     Command: TMenuCommand;
-    LevelFile: string;        // meaningful for mcStartLevel only
+    CampaignName: string; // meaningful for mcNewCampaign only
+    Zone: Integer; // meaningful for mcPlayZone only
     Difficulty: TDifficulty;  // meaningful for mcSetDifficulty only
     Language: TLanguage;      // meaningful for mcSetLanguage only
     Volume: TVolume; // meaningful for mcSetMusicVolume and mcSetSoundVolume
   end;
 
-  TMenuScreen = (msMain, msLevelSelect, msCredits, msQuitConfirm, msSound);
+  TMenuScreen = (msMain, msNewCampaign, msZones, msCredits, msQuitConfirm,
+    msSound);
 
   // How the sky is shown: how much of the stars and of the nebula, 0..1,
   // and how far above its rest it stands, units at the near stars' depth
@@ -77,14 +82,28 @@ type
 
   // Menu-internal item actions; navigation ones resolve inside the menu,
   // the rest surface as TMenuCommand.
-  TItemAction = (iaNewGame, iaResume, iaFullscreen, iaDifficulty,
-    iaCredits, iaAskQuit, iaBack, iaStartLevel, iaConfirmQuit, iaSound,
-    iaMusicVolume, iaSoundVolume);
+  TItemAction = (iaSaves, iaNewCampaign, iaStartCampaign,
+    iaPlayZone, iaResume, iaFullscreen, iaDifficulty, iaCredits, iaAskQuit,
+    iaBack, iaConfirmQuit, iaSound, iaMusicVolume, iaSoundVolume);
 
   TMenuItem = record
     Caption: string;
     Action: TItemAction;
-    LevelFile: string;
+  end;
+
+  // A line of the list of zones: a level's title, then its zones
+  TZoneLine = record
+    Zone: Integer; // its number, from 1; 0 - the line of a level's title
+    Text: string;
+  end;
+
+  // The sets the menu draws from, attached, not owned: the interface art,
+  // the weapons' (the cursor), the levels' sky (the Earth; nil - the moon
+  // stays in every menu)
+  TMenuArt = record
+    Ui: TSpriteSet;
+    Weapon: TSpriteSet;
+    Sky: TSpriteSet;
   end;
 
   // The drifting moon. Lives in the 2008 "sdvig" space (+-500 = one
@@ -120,6 +139,19 @@ type
     FDepthTarget: Single;
     FMoon: TMoonDrift;
     FLevels: TArray<TLevelChoice>;
+    FZones: TArray<TCampaignZone>;
+    FCampaign: TCampaignSave; // display copy
+    FPreviewFolder: string;
+    // The snapshots shown so far, by zone, owned; nil - the zone has none
+    FPreviews: TDictionary<Integer, PSdlTexture>;
+    FZoneLines: TArray<TZoneLine>;
+    FZoneSelected: Integer;
+    FZoneScroll: Integer; // the first line shown
+    // The name typed for a new campaign; Fresh - still the default one,
+    // which the first key typed replaces
+    FNameText: string;
+    FNameFresh: Boolean;
+    FTicks: Integer; // the caret's blink
     FScreen: TMenuScreen;
     FTitle: string;
     FItems: TArray<TMenuItem>;
@@ -135,12 +167,14 @@ type
     FShowcase: TShowcaseKind;
     procedure SetHasActiveGame(AValue: Boolean);
     procedure SetLanguage(AValue: TLanguage);
+    procedure SetCampaign(const AValue: TCampaignSave);
     function LoadTexture(const AFileName: string): PSdlTexture;
     procedure ShowScreen(AScreen: TMenuScreen);
-    procedure AddItem(const ACaption: string; AAction: TItemAction;
-      const ALevelFile: string = '');
+    procedure AddItem(const ACaption: string; AAction: TItemAction);
     function ItemTop(AIndex: Integer): Double;
     function ItemWidth(const AItem: TMenuItem): Double;
+    // One geometry for drawing AND hit-testing an item
+    function ItemRect(AIndex: Integer): TSdlFRect;
     function HoveredIndex: Integer;
     // One geometry for drawing AND hit-testing a flag - what you see
     // is what you click, same principle as the caption rectangles
@@ -151,6 +185,20 @@ type
     function TryHoveredVolumeCell(out ACell: Integer): Boolean;
     function SetVolume(AAction: TItemAction; AValue: TVolume): TMenuResult;
     function ClickVolume(AAction: TItemAction): TMenuResult;
+    function ZoneCaption(AZone: Integer): string;
+    procedure BuildZoneLines;
+    function LineOfZone(AZone: Integer): Integer;
+    procedure ShowZoneLine(AIndex: Integer);
+    procedure ScrollZones(ALines: Integer);
+    procedure SelectZone(AZone: Integer);
+    function TryHoveredZoneLine(out AIndex: Integer): Boolean;
+    function PreviewOf(AZone: Integer): PSdlTexture;
+    function LoadPreview(AZone: Integer): PSdlTexture;
+    procedure ForgetPreviews;
+    procedure TypeNameLetter(ALetter: Char);
+    procedure EraseNameLetter;
+    function StartCampaign: TMenuResult;
+    function PlayZone: TMenuResult;
     function DepthStep: Single;
     function DrawDepth(AAlpha: Double): Single;
     procedure DrawLogo(AAlpha: Double);
@@ -159,16 +207,23 @@ type
     procedure DrawCells(AX, AY: Double; ACount, ALit: Integer);
     procedure DrawFlags;
     procedure DrawCredits;
+    procedure DrawCenteredBig(const AText: string; AY: Double);
+    procedure DrawCenteredSmall(const AText: string; AY: Double);
+    procedure DrawNewCampaign;
+    procedure DrawNameField;
+    procedure DrawErasePlate;
+    procedure DrawZones;
+    procedure DrawZoneLines;
+    procedure DrawPreview;
+    procedure DrawCampaignNote(const ARect: TSdlFRect);
     procedure DrawDifficultyNote;
     procedure DrawCursor;
     procedure DrawVersion;
   public
-    // ASkySet - the sky's art of the levels (the Earth's maps); nil - the
-    // moon stays in every menu
     constructor Create(const ARenderer: PSdlRenderer;
       const ASprites: TSpriteRenderer; const AFont: TMoonFont;
-      const ALevels: TArray<TLevelChoice>; const ASpriteSet: TSpriteSet;
-      const AWeaponSet: TSpriteSet; const ASkySet: TSpriteSet);
+      const ALevels: TArray<TLevelChoice>;
+      const AZones: TArray<TCampaignZone>; const AArt: TMenuArt);
     destructor Destroy; override;
 
     procedure ShowMain;
@@ -191,8 +246,16 @@ type
     // Left click at the last known mouse position.
     function Click: TMenuResult;
     // The wheel turned at the last known mouse position: over a volume
-    // row, a cell per notch
+    // row, a cell per notch; on the list of zones, a line per notch
     function Wheel(ANotches: Integer): TMenuResult;
+    // A key pressed while the menu is up and not taken by the host: Enter
+    // and Backspace on the new campaign's screen, the arrows and Enter on
+    // the list of zones
+    function Key(AScancode: Integer): TMenuResult;
+    // What a key typed: the letters of the new campaign's name
+    procedure TextInput(const AText: string);
+    // The menu takes letters now: the host keeps its own keys off them
+    function TakesText: Boolean;
     // Escape pressed while the menu is up. True = the menu consumed it
     // (stepped back from a sub-screen); False = main screen, the caller
     // decides (resume the game or ignore).
@@ -208,6 +271,11 @@ type
     // Lent to the titles, which flare it over the world (Hud.Titles)
     property Logo: TMenuLogo read FLogo;
     property Difficulty: TDifficulty read FDifficulty write FDifficulty;
+    // Set by the host whenever the slot changes, its zone among the ones
+    // the levels hold: the main screen offers Continue only over a campaign
+    property Campaign: TCampaignSave read FCampaign write SetCampaign;
+    // Where the game writes the snapshots of the zones
+    property PreviewFolder: string read FPreviewFolder write FPreviewFolder;
     property MusicVolume: TVolume read FMusicVolume write FMusicVolume;
     property SoundVolume: TVolume read FSoundVolume write FSoundVolume;
     // Set by the composition root AFTER it swapped the dictionary -
@@ -222,7 +290,7 @@ const
 implementation
 
 uses
-  System.Math, Sdl2.Image;
+  System.Math, System.IOUtils, Sdl2.Image;
 
 // Every caption a player reads lives in lang\*.json now (part 6): the
 // S-keys moved to Localization, sites fetch them through Tr(). The
@@ -361,6 +429,52 @@ const
   CursorOffsetX = 9;
   CursorOffsetY = 10;
 
+  // The campaign's screens: a margin round the frame, the title in its
+  // corner
+  CampaignScreens = [msNewCampaign, msZones];
+  CampaignMargin = 28.0;
+  CampaignTitleY = 22.0;
+  // The new campaign's, on the middle of the frame
+  NewCampaignTitleY = 36.0;
+  PilotNameY = 80.0;
+  NameFieldTop = 93.0;
+  NameFieldWidth = 184.0; // twelve big glyphs and air
+  NameFieldHeight = 24.0;
+  // The faint fill of a field: the name's, a snapshot's not taken yet
+  FieldShade = 0.06;
+  FreshNameAlpha = 128;
+  CaretBlinkTicks = 16;
+  CaretWidth = 1.5;
+  PilotHintY = 124.0;
+  CampaignStartY = 150.0;
+  StartLevelY = 162.0;
+  ErasePlateTop = 192.0;
+  ErasePlateWidth = 300.0;
+  ErasePlatePadding = 6.0;
+  WarningColor: TRgb = (R: 255; G: 179; B: 71);
+  CampaignButtonsY = 262.0;
+  CampaignButtonsGap = 30.0; // from the middle to either button
+  // The list of zones on the left, the snapshot of the one selected on the
+  // right, 4:3 as the screen it was taken of
+  ZoneListTop = 56.0;
+  ZoneListWidth = 228.0; // a zone line in small glyphs, with room to spare
+  ZoneListLines = 17;
+  ZoneLineStep = 16.0;
+  ZoneIndent = 6.0;
+  LevelLineAlpha = 150;
+  SelectedZoneShade = 0.22;
+  PreviewLeft = 268.0;
+  PreviewTop = ZoneListTop;
+  PreviewWidth = 216.0;
+  PreviewHeight = PreviewWidth * 3 / 4;
+  PreviewCaptionY = PreviewTop + PreviewHeight + 8;
+  PlayTop = PreviewCaptionY + 26;
+  PlayFramePadding = 4.0;
+  ZonesBackTop = 346.0;
+  // The name and the zone under Continue, in the air before the next item
+  CampaignNoteGap = 1.0;
+  CampaignNoteFmt = '%s - %s';
+
 // The largest centered window of the texture with the frame's
 // proportions: the backdrop is cropped to the frame, never squeezed
 function CoverSource(ATexture: PSdlTexture; AAspect: Single): TSdlRect;
@@ -405,32 +519,35 @@ end;
 
 constructor TMoonMenu.Create(const ARenderer: PSdlRenderer;
   const ASprites: TSpriteRenderer; const AFont: TMoonFont;
-  const ALevels: TArray<TLevelChoice>; const ASpriteSet: TSpriteSet;
-  const AWeaponSet: TSpriteSet; const ASkySet: TSpriteSet);
+  const ALevels: TArray<TLevelChoice>;
+  const AZones: TArray<TCampaignZone>; const AArt: TMenuArt);
 begin
   inherited Create;
-  FSpriteSet := ASpriteSet;
+  FSpriteSet := AArt.Ui;
   FRenderer := ARenderer;
   FSprites := ASprites;
   FFont := AFont;
   FLevels := ALevels;
+  FZones := AZones;
+  FCampaign := TGameConfig.Defaults.Campaign;
 
   FCache := TSpriteCache.Create(ARenderer);
-  if ASpriteSet <> nil then
-    FCache.AttachSpriteSet(ASpriteSet);
-  if AWeaponSet <> nil then
-    FCache.AttachSpriteSet(AWeaponSet);
+  if AArt.Ui <> nil then
+    FCache.AttachSpriteSet(AArt.Ui);
+  if AArt.Weapon <> nil then
+    FCache.AttachSpriteSet(AArt.Weapon);
+  FPreviews := TDictionary<Integer, PSdlTexture>.Create;
 
   FSkyTexture := LoadTexture(SkyFile);
   // Shrunk from the art's own size: nearest-neighbor would sparkle
   SDL_SetTextureScaleMode(FSkyTexture, SdlScaleModeLinear);
   SDL_SetTextureColorMod(FSkyTexture, SkyShade, SkyShade, SkyShade);
   FSkySource := CoverSource(FSkyTexture, FrameWidth / FrameHeight);
-  FGlobe := TMenuGlobe.Create(ARenderer, ASpriteSet, MoonBody(MoonMapFile));
-  if ASkySet <> nil then
-    FEarth := TMenuGlobe.Create(ARenderer, ASkySet,
+  FGlobe := TMenuGlobe.Create(ARenderer, AArt.Ui, MoonBody(MoonMapFile));
+  if AArt.Sky <> nil then
+    FEarth := TMenuGlobe.Create(ARenderer, AArt.Sky,
       EarthBody(EarthMapName, EarthNightMapName));
-  FLogo := TMenuLogo.Create(ARenderer, ASpriteSet, LogoFile);
+  FLogo := TMenuLogo.Create(ARenderer, AArt.Ui, LogoFile);
   // Flags are plain rectangles - no transparency, the color-key
   // machinery stays out (the Union Jack navy would survive the
   // threshold anyway, but why even ask)
@@ -465,6 +582,8 @@ begin
     SDL_DestroyTexture(FSkyTexture);
   FBrush.Free;
   FStarfield.Free;
+  ForgetPreviews;
+  FPreviews.Free;
   FCache.Free;
   inherited;
 end;
@@ -498,6 +617,13 @@ begin
     ShowMain; // the 'Продолжить игру' line appears/disappears
 end;
 
+procedure TMoonMenu.SetCampaign(const AValue: TCampaignSave);
+begin
+  FCampaign := AValue;
+  if FScreen = msMain then
+    ShowMain; // Continue appears with the first campaign
+end;
+
 procedure TMoonMenu.SetLanguage(AValue: TLanguage);
 begin
   if FLanguage = AValue then
@@ -508,28 +634,12 @@ begin
   ShowScreen(FScreen);
 end;
 
-procedure TMoonMenu.AddItem(const ACaption: string; AAction: TItemAction;
-  const ALevelFile: string);
+procedure TMoonMenu.AddItem(const ACaption: string; AAction: TItemAction);
 begin
   var Item := Default(TMenuItem);
   Item.Caption := ACaption;
   Item.Action := AAction;
-  Item.LevelFile := ALevelFile;
   FItems := FItems + [Item];
-end;
-
-// Turns 'Уровень 3 - Гравий' into 'Гравий'. About strings, not about the
-// menu class - a free function per the codestyle. Titles without the
-// separator pass through untouched.
-function ShortLevelName(const ATitle: string): string;
-const
-  Separator = ' - ';
-begin
-  var SepPos := Pos(Separator, ATitle);
-  if SepPos > 0 then
-    Result := Copy(ATitle, SepPos + Length(Separator), MaxInt)
-  else
-    Result := ATitle;
 end;
 
 procedure TMoonMenu.ShowScreen(AScreen: TMenuScreen);
@@ -544,9 +654,11 @@ begin
     msMain:
       begin
         FTitle := Tr(SMainTitle);
-        AddItem(Tr(SNewGame), iaNewGame);
         if FHasActiveGame then
           AddItem(Tr(SResume), iaResume);
+        if FCampaign.Exists then
+          AddItem(Tr(SSaves), iaSaves);
+        AddItem(Tr(SNewCampaign), iaNewCampaign);
         // Replaces the whole 2008 resolution submenu: the window is the
         // resolution now, this line (and Alt/Ctrl+Enter) is the only knob.
         // No on/off suffix - the screen itself shows which mode you are in.
@@ -558,16 +670,17 @@ begin
         AddItem(Tr(SCredits), iaCredits);
         AddItem(Tr(SQuit), iaAskQuit);
       end;
-    msLevelSelect:
+    msNewCampaign:
       begin
-        FTitle := Tr(SLevelSelectTitle);
-        // 2008 listed levels as '1.Космопорт' - short names fit the column.
-        // Manifest titles carry the full 'Уровень N - ...' for the intro
-        // screen, so the redundant prefix is stripped here, not in JSON.
-        for var i := 0 to High(FLevels) do
-          AddItem(Format('%d. %s',
-            [i + 1, ShortLevelName(FLevels[i].Title.Current)]),
-            iaStartLevel, FLevels[i].FileName);
+        FTitle := Tr(SNewCampaign);
+        AddItem(Tr(SStartCampaign), iaStartCampaign);
+        AddItem(Tr(SBack), iaBack);
+      end;
+    msZones:
+      begin
+        FTitle := Tr(SCampaignTitle);
+        BuildZoneLines;
+        AddItem(Tr(SPlayZone), iaPlayZone);
         AddItem(Tr(SBack), iaBack);
       end;
     msCredits:
@@ -631,13 +744,44 @@ function TMoonMenu.HoveredIndex: Integer;
 begin
   for var i := 0 to High(FItems) do
   begin
-    var Top := ItemTop(i);
-    if (FMouseY >= Top) and (FMouseY < Top + BigGlyphHeight) and
-       (FMouseX >= ItemColumnX) and
-       (FMouseX < ItemColumnX + ItemWidth(FItems[i])) then
+    var Rect := ItemRect(i);
+    if (FMouseY >= Rect.Y) and (FMouseY < Rect.Y + Rect.H) and
+       (FMouseX >= Rect.X) and (FMouseX < Rect.X + Rect.W) then
       Exit(i);
   end;
   Result := -1;
+end;
+
+// In the column on most screens; the campaign's lay their items out on
+// the whole frame
+function TMoonMenu.ItemRect(AIndex: Integer): TSdlFRect;
+begin
+  var Item := FItems[AIndex];
+  Result.W := ItemWidth(Item);
+  Result.H := BigGlyphHeight;
+  Result.X := ItemColumnX;
+  Result.Y := ItemTop(AIndex);
+  case FScreen of
+    msNewCampaign:
+      begin
+        Result.Y := CampaignButtonsY;
+        if Item.Action = iaStartCampaign then
+          Result.X := FrameWidth / 2 - CampaignButtonsGap - Result.W
+        else
+          Result.X := FrameWidth / 2 + CampaignButtonsGap;
+      end;
+    msZones:
+      if Item.Action = iaPlayZone then
+      begin
+        Result.X := PreviewLeft;
+        Result.Y := PlayTop;
+      end
+      else
+      begin
+        Result.X := FrameWidth - CampaignMargin - Result.W;
+        Result.Y := ZonesBackTop;
+      end;
+  end;
 end;
 
 // The caption plus whatever rides after it
@@ -758,6 +902,11 @@ begin
   Result := Default(TMenuResult);
   if FShowcase <> skNone then
     Exit;
+  if FScreen = msZones then
+  begin
+    ScrollZones(-ANotches);
+    Exit;
+  end;
   var Index := HoveredIndex;
   if Index < 0 then
     Exit;
@@ -785,8 +934,22 @@ function TMoonMenu.ExecuteItem(const AItem: TMenuItem): TMenuResult;
 begin
   Result := Default(TMenuResult);
   case AItem.Action of
-    iaNewGame:
-      ShowScreen(msLevelSelect);
+    iaSaves:
+      begin
+        ForgetPreviews;
+        ShowScreen(msZones);
+        SelectZone(FCampaign.Zone);
+      end;
+    iaNewCampaign:
+      begin
+        FNameText := DefaultCampaignName;
+        FNameFresh := True;
+        ShowScreen(msNewCampaign);
+      end;
+    iaStartCampaign:
+      Result := StartCampaign;
+    iaPlayZone:
+      Result := PlayZone;
     iaResume:
       Result.Command := mcResume;
     iaFullscreen:
@@ -803,11 +966,6 @@ begin
       ShowScreen(msQuitConfirm);
     iaBack:
       ShowMain;
-    iaStartLevel:
-      begin
-        Result.Command := mcStartLevel;
-        Result.LevelFile := AItem.LevelFile;
-      end;
     iaConfirmQuit:
       Result.Command := mcQuit;
     iaSound:
@@ -840,9 +998,207 @@ begin
     end;
     Exit;
   end;
+  var Line: Integer;
+  if (FScreen = msZones) and TryHoveredZoneLine(Line) then
+  begin
+    SelectZone(FZoneLines[Line].Zone);
+    Exit;
+  end;
   var Index := HoveredIndex;
   if Index >= 0 then
     Result := ExecuteItem(FItems[Index]);
+end;
+
+function TMoonMenu.Key(AScancode: Integer): TMenuResult;
+begin
+  Result := Default(TMenuResult);
+  if FShowcase <> skNone then
+    Exit;
+  case FScreen of
+    msNewCampaign:
+      case AScancode of
+        SdlScancodeReturn, SdlScancodeKpEnter:
+          Result := StartCampaign;
+        SdlScancodeBackspace:
+          EraseNameLetter;
+      end;
+    msZones:
+      case AScancode of
+        SdlScancodeUp:
+          SelectZone(FZoneSelected - 1);
+        SdlScancodeDown:
+          SelectZone(FZoneSelected + 1);
+        SdlScancodeReturn, SdlScancodeKpEnter:
+          Result := PlayZone;
+      end;
+  end;
+end;
+
+procedure TMoonMenu.TextInput(const AText: string);
+begin
+  if not TakesText then
+    Exit;
+  for var Letter in AText do
+    TypeNameLetter(Letter);
+end;
+
+function TMoonMenu.TakesText: Boolean;
+begin
+  Result := (FScreen = msNewCampaign) and (FShowcase = skNone);
+end;
+
+procedure TMoonMenu.TypeNameLetter(ALetter: Char);
+begin
+  if not HasGlyph(ALetter) then
+    Exit;
+  if FNameFresh then
+  begin
+    FNameText := '';
+    FNameFresh := False;
+  end;
+  if Length(FNameText) < MaxCampaignNameLength then
+    FNameText := FNameText + ALetter;
+end;
+
+procedure TMoonMenu.EraseNameLetter;
+begin
+  if FNameFresh then
+  begin
+    FNameText := '';
+    FNameFresh := False;
+    Exit;
+  end;
+  Delete(FNameText, Length(FNameText), 1);
+end;
+
+function TMoonMenu.StartCampaign: TMenuResult;
+begin
+  Result := Default(TMenuResult);
+  Result.Command := mcNewCampaign;
+  Result.CampaignName := CampaignNameOf(FNameText);
+end;
+
+function TMoonMenu.PlayZone: TMenuResult;
+begin
+  Result := Default(TMenuResult);
+  Result.Command := mcPlayZone;
+  Result.Zone := FZoneSelected;
+end;
+
+function TMoonMenu.ZoneCaption(AZone: Integer): string;
+begin
+  Result := Format('%d. %s', [AZone, FZones[AZone - 1].Def.Title.Current]);
+end;
+
+// Only the zones reached, and nothing of the ones ahead: neither a row
+// nor a count, or the false ending of level 2 would show for what it is
+procedure TMoonMenu.BuildZoneLines;
+var
+  Line: TZoneLine;
+begin
+  FZoneLines := nil;
+  FZoneScroll := 0;
+  var LevelShown := -1;
+  for var Zone := 1 to FCampaign.Zone do
+  begin
+    var Level := FZones[Zone - 1].Level;
+    if Level <> LevelShown then
+    begin
+      Line.Zone := 0;
+      Line.Text := FLevels[Level].Title.Current;
+      FZoneLines := FZoneLines + [Line];
+      LevelShown := Level;
+    end;
+    Line.Zone := Zone;
+    Line.Text := ZoneCaption(Zone);
+    FZoneLines := FZoneLines + [Line];
+  end;
+end;
+
+function TMoonMenu.LineOfZone(AZone: Integer): Integer;
+begin
+  for var i := 0 to High(FZoneLines) do
+    if FZoneLines[i].Zone = AZone then
+      Exit(i);
+  Result := -1;
+end;
+
+procedure TMoonMenu.ShowZoneLine(AIndex: Integer);
+begin
+  if AIndex < FZoneScroll then
+    FZoneScroll := AIndex
+  else if AIndex >= FZoneScroll + ZoneListLines then
+    FZoneScroll := AIndex - ZoneListLines + 1;
+end;
+
+procedure TMoonMenu.ScrollZones(ALines: Integer);
+begin
+  FZoneScroll := EnsureRange(FZoneScroll + ALines, 0,
+    Max(0, Length(FZoneLines) - ZoneListLines));
+end;
+
+// The first zone of a level brings its title into sight with it
+procedure TMoonMenu.SelectZone(AZone: Integer);
+begin
+  if (AZone < 1) or (AZone > FCampaign.Zone) then
+    Exit;
+  FZoneSelected := AZone;
+  var Line := LineOfZone(AZone);
+  ShowZoneLine(Line);
+  if FZoneLines[Line - 1].Zone = 0 then
+    ShowZoneLine(Line - 1);
+end;
+
+function TMoonMenu.TryHoveredZoneLine(out AIndex: Integer): Boolean;
+begin
+  var Offset: Double := FMouseY - ZoneListTop;
+  Result := (Offset >= 0) and (FMouseX >= CampaignMargin) and
+    (FMouseX < CampaignMargin + ZoneListWidth);
+  if not Result then
+    Exit;
+  var Shown: Integer := Trunc(Offset / ZoneLineStep);
+  AIndex := FZoneScroll + Shown;
+  Result := (Shown < ZoneListLines) and (AIndex < Length(FZoneLines)) and
+    (FZoneLines[AIndex].Zone > 0);
+end;
+
+// nil while the zone has no snapshot; a file is read once till the
+// snapshots are forgotten
+function TMoonMenu.PreviewOf(AZone: Integer): PSdlTexture;
+begin
+  if FPreviews.TryGetValue(AZone, Result) then
+    Exit;
+  Result := LoadPreview(AZone);
+  FPreviews.Add(AZone, Result);
+end;
+
+function TMoonMenu.LoadPreview(AZone: Integer): PSdlTexture;
+begin
+  Result := nil;
+  var FileName := TPath.Combine(FPreviewFolder,
+    Format(ZonePreviewFileFmt, [AZone]));
+  if (FPreviewFolder = '') or not FileExists(FileName) then
+    Exit;
+  var Surface := IMG_Load_RW(SDL_RWFromFile(PAnsiChar(SdlText(FileName)),
+    'rb'), 1);
+  if Surface = nil then
+    Exit;
+  try
+    Result := SDL_CreateTextureFromSurface(FRenderer, Surface);
+  finally
+    SDL_FreeSurface(Surface);
+  end;
+  if Result <> nil then
+    SDL_SetTextureScaleMode(Result, SdlScaleModeLinear);
+end;
+
+// The game may have taken a zone again since they were read
+procedure TMoonMenu.ForgetPreviews;
+begin
+  for var Preview in FPreviews.Values do
+    if Preview <> nil then
+      SDL_DestroyTexture(Preview);
+  FPreviews.Clear;
 end;
 
 function TMoonMenu.HandleEscape: Boolean;
@@ -882,6 +1238,7 @@ begin
     FGlobe.Tick;
   FStarfield.Tick;
   FLogo.Tick;
+  Inc(FTicks);
   FDepth := FDepth + DepthStep;
 end;
 
@@ -974,13 +1331,26 @@ end;
 
 procedure TMoonMenu.DrawItems;
 begin
-  FFont.DrawSmall(FTitle, TitleX, TitleY);
+  // The campaign's screens draw their titles their own way
+  if not (FScreen in CampaignScreens) then
+    FFont.DrawSmall(FTitle, TitleX, TitleY);
 
   var Hovered := HoveredIndex;
   for var i := 0 to High(FItems) do
   begin
-    FFont.DrawBig(FItems[i].Caption, ItemColumnX, ItemTop(i));
+    var Rect := ItemRect(i);
+    FFont.DrawBig(FItems[i].Caption, Rect.X, Rect.Y);
     case FItems[i].Action of
+      iaSaves:
+        DrawCampaignNote(Rect);
+      iaPlayZone:
+        begin
+          FBrush.BeginDraw;
+          FBrush.Frame(Rect.X - PlayFramePadding, Rect.Y - PlayFramePadding,
+            Rect.W + 2 * PlayFramePadding, Rect.H + 2 * PlayFramePadding,
+            MenuInkColor, 1);
+          FBrush.EndDraw;
+        end;
       iaDifficulty:
         DrawCells(ItemColumnX + FFont.BigTextWidth(FItems[i].Caption) +
           DifficultyCellsIndent, ItemTop(i), DifficultyGrades,
@@ -993,9 +1363,170 @@ begin
     // Faux bold on hover: the same caption a hair to the right fattens
     // every stroke (2008 signalled hover only through the cursor)
     if i = Hovered then
-      FFont.DrawBig(FItems[i].Caption, ItemColumnX + HoverBoldOffset,
-        ItemTop(i));
+      FFont.DrawBig(FItems[i].Caption, Rect.X + HoverBoldOffset, Rect.Y);
   end;
+end;
+
+// The name and the zone reached; past the frame's edge, the zone alone
+procedure TMoonMenu.DrawCampaignNote(const ARect: TSdlFRect);
+begin
+  var Zone := FZones[FCampaign.Zone - 1].Def.Title.Current;
+  var Note := Format(CampaignNoteFmt, [FCampaign.Name, Zone]);
+  if ARect.X + FFont.SmallTextWidth(Note) > FrameWidth - VersionMargin then
+    Note := Zone;
+  FFont.DrawSmall(Note, ARect.X, ARect.Y + ARect.H + CampaignNoteGap);
+end;
+
+procedure TMoonMenu.DrawCenteredBig(const AText: string; AY: Double);
+begin
+  FFont.DrawBig(AText, (FrameWidth - FFont.BigTextWidth(AText)) / 2, AY);
+end;
+
+procedure TMoonMenu.DrawCenteredSmall(const AText: string; AY: Double);
+begin
+  FFont.DrawSmall(AText, (FrameWidth - FFont.SmallTextWidth(AText)) / 2, AY);
+end;
+
+procedure TMoonMenu.DrawNewCampaign;
+begin
+  DrawCenteredBig(FTitle, NewCampaignTitleY);
+  DrawCenteredSmall(Tr(SPilotName), PilotNameY);
+  DrawNameField;
+  DrawCenteredSmall(Tr(SPilotNameHint), PilotHintY);
+  DrawCenteredSmall(Tr(SCampaignStart), CampaignStartY);
+  DrawCenteredBig(FLevels[0].Title.Current, StartLevelY);
+  if FCampaign.Exists then
+    DrawErasePlate;
+end;
+
+// The default name stands dim till a key replaces it; the caret blinks
+// after the name typed
+procedure TMoonMenu.DrawNameField;
+begin
+  var Left := (FrameWidth - NameFieldWidth) / 2;
+  var TextWidth := FFont.BigTextWidth(FNameText);
+  var TextX := (FrameWidth - TextWidth) / 2;
+  var TextY := NameFieldTop + (NameFieldHeight - BigGlyphHeight) / 2;
+  var CaretShown := not FNameFresh and (FTicks div CaretBlinkTicks mod 2 = 0);
+
+  FBrush.BeginDraw;
+  FBrush.Fill(Left, NameFieldTop, NameFieldWidth, NameFieldHeight,
+    MenuInkColor, FieldShade);
+  FBrush.Frame(Left, NameFieldTop, NameFieldWidth, NameFieldHeight,
+    MenuInkColor, 1);
+  if CaretShown then
+    FBrush.Fill(TextX + TextWidth + 1, TextY, CaretWidth, BigGlyphHeight,
+      MenuInkColor, 1);
+  FBrush.EndDraw;
+
+  var Alpha: UInt8 := 255;
+  if FNameFresh then
+    Alpha := FreshNameAlpha;
+  FFont.DrawBig(FNameText, TextX, TextY, Alpha);
+end;
+
+// Whole words to a line, ALetters at most - the small glyphs all step alike
+function WrapWords(const AText: string; ALetters: Integer): TArray<string>;
+begin
+  Result := nil;
+  var Line := '';
+  for var Piece in AText.Split([' ']) do
+  begin
+    if (Line <> '') and (Length(Line) + 1 + Length(Piece) > ALetters) then
+    begin
+      Result := Result + [Line];
+      Line := '';
+    end;
+    if Line <> '' then
+      Line := Line + ' ';
+    Line := Line + Piece;
+  end;
+  if Line <> '' then
+    Result := Result + [Line];
+end;
+
+// Over a campaign that a new one will erase: whose it is and how far it got
+procedure TMoonMenu.DrawErasePlate;
+begin
+  var Text := Format(Tr(SCampaignErasesFmt), [FCampaign.Name,
+    FZones[FCampaign.Zone - 1].Def.Title.Current]);
+  var Lines := WrapWords(Text,
+    Trunc((ErasePlateWidth - 2 * ErasePlatePadding) / SmallAdvance));
+  var Height := Length(Lines) * SmallLineStep + 2 * ErasePlatePadding;
+
+  FBrush.BeginDraw;
+  FBrush.Frame((FrameWidth - ErasePlateWidth) / 2, ErasePlateTop,
+    ErasePlateWidth, Height, WarningColor, 1);
+  FBrush.EndDraw;
+
+  for var i := 0 to High(Lines) do
+    DrawCenteredSmall(Lines[i],
+      ErasePlateTop + ErasePlatePadding + i * SmallLineStep);
+end;
+
+procedure TMoonMenu.DrawZones;
+begin
+  FFont.DrawBig(FTitle, CampaignMargin, CampaignTitleY);
+  FFont.DrawSmall(FCampaign.Name,
+    FrameWidth - CampaignMargin - FFont.SmallTextWidth(FCampaign.Name),
+    CampaignTitleY + (BigGlyphHeight - SmallGlyphHeight) / 2);
+  DrawZoneLines;
+  DrawPreview;
+  FFont.DrawSmall(ZoneCaption(FZoneSelected), PreviewLeft, PreviewCaptionY);
+end;
+
+procedure TMoonMenu.DrawZoneLines;
+var
+  Hovered: Integer;
+begin
+  if not TryHoveredZoneLine(Hovered) then
+    Hovered := -1;
+  var Shown := Min(Length(FZoneLines) - FZoneScroll, ZoneListLines);
+  for var i := 0 to Shown - 1 do
+  begin
+    var Index := FZoneScroll + i;
+    var Line := FZoneLines[Index];
+    var Top := ZoneListTop + i * ZoneLineStep;
+    var TextY := Top + (ZoneLineStep - SmallGlyphHeight) / 2;
+    if Line.Zone = 0 then
+    begin
+      FFont.DrawSmall(Line.Text, CampaignMargin, TextY, LevelLineAlpha);
+      Continue;
+    end;
+    if Line.Zone = FZoneSelected then
+    begin
+      FBrush.BeginDraw;
+      FBrush.Fill(CampaignMargin, Top, ZoneListWidth, ZoneLineStep,
+        MenuInkColor, SelectedZoneShade);
+      FBrush.EndDraw;
+    end;
+    FFont.DrawSmall(Line.Text, CampaignMargin + ZoneIndent, TextY);
+    if Index = Hovered then
+      FFont.DrawSmall(Line.Text, CampaignMargin + ZoneIndent +
+        HoverBoldOffset, TextY);
+  end;
+end;
+
+// The snapshot in a frame of the menu's ink; a faint field where the zone
+// has none yet
+procedure TMoonMenu.DrawPreview;
+var
+  Dest: TSdlFRect;
+begin
+  Dest.X := PreviewLeft;
+  Dest.Y := PreviewTop;
+  Dest.W := PreviewWidth;
+  Dest.H := PreviewHeight;
+  var Preview := PreviewOf(FZoneSelected);
+  if Preview <> nil then
+    SDL_RenderCopyF(FRenderer, Preview, nil, @Dest);
+
+  FBrush.BeginDraw;
+  if Preview = nil then
+    FBrush.Fill(Dest.X, Dest.Y, Dest.W, Dest.H, MenuInkColor, FieldShade);
+  FBrush.Frame(Dest.X - 1, Dest.Y - 1, Dest.W + 2, Dest.H + 2,
+    MenuInkColor, 1);
+  FBrush.EndDraw;
 end;
 
 // The cells fill from the left: normal lights one cell of the
@@ -1087,13 +1618,16 @@ var
 begin
   var Frame := CursorIdleFrame;
   var Hovered := HoveredIndex;
+  var ZoneLine: Integer;
   if Hovered >= 0 then
     if FItems[Hovered].Action in [iaAskQuit, iaConfirmQuit] then
       Frame := CursorQuitFrame // the red frame warns: this door leads out
     else
       Frame := CursorHoverFrame
   else if TryHoveredFlag(FlagUnderCursor) then
-    Frame := CursorHoverFrame; // flags are clickable, the cursor agrees
+    Frame := CursorHoverFrame // flags are clickable, the cursor agrees
+  else if (FScreen = msZones) and TryHoveredZoneLine(ZoneLine) then
+    Frame := CursorHoverFrame;
 
   FSprites.DrawRotated(FCache.Get(CursorFrameFiles[Frame]),
     FMouseX + CursorOffsetX, FMouseY + CursorOffsetY, 0, False);
@@ -1121,10 +1655,17 @@ begin
       DrawShowcaseLogo(AAlpha);
     Exit;
   end;
-  if not FHasActiveGame then
+  var OnCampaign := FScreen in CampaignScreens;
+  if not FHasActiveGame and not OnCampaign then
     DrawLogo(AAlpha);
-  if FScreen = msCredits then
-    DrawCredits;
+  case FScreen of
+    msCredits:
+      DrawCredits;
+    msNewCampaign:
+      DrawNewCampaign;
+    msZones:
+      DrawZones;
+  end;
   DrawItems;
   DrawDifficultyNote;
   if FScreen = msMain then

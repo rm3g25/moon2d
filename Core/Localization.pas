@@ -99,13 +99,25 @@ const
 
   // --- Menu texts ---
   SMainTitle = 'mainTitle';
-  SNewGame = 'newGame';
+  SSaves = 'saves';
+  SNewCampaign = 'newCampaign';
   SResume = 'resume';
   SFullscreen = 'fullscreen';
   SCredits = 'credits';
   SQuit = 'quit';
-  SLevelSelectTitle = 'levelSelectTitle';
   SBack = 'back';
+  // The campaign's two screens: the new campaign's, its field for the
+  // name and the plate over a campaign it will erase (%s - the name, %s -
+  // the zone reached); the list of the zones reached
+  SPilotName = 'pilotName';
+  SPilotNameHint = 'pilotNameHint';
+  SCampaignStart = 'campaignStart';
+  SStartCampaign = 'startCampaign';
+  SCampaignErasesFmt = 'campaignErasesFmt';
+  SCampaignTitle = 'campaignTitle';
+  SPlayZone = 'playZone';
+  // A zone reached for the first time, its number saved
+  SProgressSaved = 'progressSaved';
   SDifficultyTitle = 'difficultyTitle';
   // The item of the main screen and the title of the screen it opens
   SSound = 'sound';
@@ -195,9 +207,11 @@ const
     SBonusHealth, SBonusFireRain, SBonusAura, SBonusExplosion,
     SBonusAwardFmt, SBrokeThrough, SBonusHudHint, SBonusWaitsFmt, STerminalHeader,
     SBonusSavedFmt, SBriefingHeader, SStrikeWhatGlows, SHullArmour,
-    SMainTitle, SNewGame, SResume, SFullscreen, SCredits, SQuit,
-    SLevelSelectTitle, SBack, SDifficultyTitle, SSound, SMusicVolume,
-    SSoundVolume,
+    SMainTitle, SSaves, SNewCampaign, SResume, SFullscreen,
+    SCredits, SQuit, SBack, SPilotName, SPilotNameHint, SCampaignStart,
+    SStartCampaign, SCampaignErasesFmt, SCampaignTitle, SPlayZone,
+    SProgressSaved,
+    SDifficultyTitle, SSound, SMusicVolume, SSoundVolume,
     SDiffNormal, SDiffHard, SDiffWild, SDiffHintLive,
     SCreditsTitle, SCreditsDone, SQuitTitle, SYes, SNo, SLogoCaption,
     SCreditsLine1, SCreditsLine2, SCreditsLine3, SCreditsLine4,

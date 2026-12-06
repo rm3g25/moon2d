@@ -149,6 +149,7 @@ type
     procedure FindHintSources;
     function HintTyped(AIndex: Integer): Boolean;
     procedure RewindTargets(const AEvent: TLevelEvent);
+    procedure SettleTargets(const AEvent: TLevelEvent);
     function GravelDealt(const AEvent: TLevelEvent): Boolean;
     function WaveKilled(const AEvent: TLevelEvent): Boolean;
     function ConditionHolds(AIndex: Integer;
@@ -166,6 +167,10 @@ type
     // wait for their moment again, as the entity triggers do, and the
     // dynamic objects they turned go back to the level file
     procedure ReArm(AScreen: Integer);
+    // The hero comes into the level on AScreen, past the screens before it
+    // with no walk through them: their events count as played, and what
+    // their arrival turned - the sun, a light - stands as they left it
+    procedure SettleBefore(AScreen: Integer);
   end;
 
 implementation
@@ -227,6 +232,30 @@ begin
     Arm(i);
     RewindTargets(FEvents[i]);
   end;
+end;
+
+procedure TEventDirector.SettleBefore(AScreen: Integer);
+begin
+  for var i := 0 to High(FEvents) do
+  begin
+    if FEvents[i].Screen >= AScreen then
+      Continue;
+    FFired[i] := True;
+    if FEvents[i].Condition = ecEnterScreen then
+      SettleTargets(FEvents[i]);
+  end;
+end;
+
+// At once, as the event leaves them once its ticks are out
+procedure TEventDirector.SettleTargets(const AEvent: TLevelEvent);
+begin
+  for var Action in AEvent.Actions do
+    case Action.Kind of
+      eaIntensity:
+        FDynamics.FadeTagged(Action.Target, Action.Level, 0);
+      eaSun:
+        FDynamics.TurnSunTagged(Action.Target, Action.Angle, 0);
+    end;
 end;
 
 procedure TEventDirector.RewindTargets(const AEvent: TLevelEvent);

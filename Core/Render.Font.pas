@@ -128,6 +128,10 @@ type
     property Filtering: TFontFiltering read FFiltering write FFiltering;
   end;
 
+// The atlas holds a glyph for the letter: a CP1251 byte of its own, not a
+// control one
+function HasGlyph(ALetter: Char): Boolean;
+
 implementation
 
 uses
@@ -386,6 +390,12 @@ begin
     Exit(0);
   var GlyphW := AGlyphHeight * BigGlyphAspect;
   Result := (GlyphCount - 1) * (BigAdvanceRatio * GlyphW) + GlyphW;
+end;
+
+function HasGlyph(ALetter: Char): Boolean;
+begin
+  Result := (ALetter >= ' ') and
+    (string(TCp1251String(string(ALetter))) = ALetter);
 end;
 
 procedure TMoonFont.DrawAtlas(AX, AY, ASize: Integer);

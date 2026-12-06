@@ -36,6 +36,7 @@ uses
   Levels.Capsule in 'Core\Levels.Capsule.pas',
   Levels.Farm in 'Core\Levels.Farm.pas',
   Levels.Defs in 'Core\Levels.Defs.pas',
+  Levels.Zones in 'Core\Levels.Zones.pas',
   Levels.Events in 'Core\Levels.Events.pas',
   Levels.Scenes in 'Core\Levels.Scenes.pas',
   Levels.Pads in 'Core\Levels.Pads.pas',
@@ -166,6 +167,7 @@ resourcestring
   // Developer-facing startup error - may fire before any dictionary
   // is loaded, hence English and outside the localization system
   SNoLevelsFound = 'No levels found (level1.json onward)';
+  SNoZonesFound = 'No level has zones: the campaign has nowhere to start';
 
 // Peeks at a level manifest for its display title without building the
 // whole TLevel - the menu only needs the label on the door.
@@ -197,6 +199,24 @@ begin
   end;
 end;
 
+// Every level's zones in the levels' order: the campaign's list, a zone's
+// number its place in it
+function CollectZones(const ALevels: TArray<TLevelChoice>): TArray<TCampaignZone>;
+var
+  Zone: TCampaignZone;
+begin
+  Result := nil;
+  for var i := 0 to High(ALevels) do
+  begin
+    Zone.Level := i;
+    for var Def in ReadLevelZones(ALevels[i].FileName) do
+    begin
+      Zone.Def := Def;
+      Result := Result + [Zone];
+    end;
+  end;
+end;
+
 procedure RunGame;
 const
   MonstersFileName = 'monsters.json';
@@ -219,6 +239,9 @@ begin
   var Levels := DiscoverLevels;
   if Levels = nil then
     raise Exception.Create(SNoLevelsFound);
+  var Zones := CollectZones(Levels);
+  if Zones = nil then
+    raise Exception.Create(SNoZonesFound);
 
   Monsters := TMonsterRegistry.Create;
   try
@@ -227,7 +250,7 @@ begin
     Host := TGameHost.Create(Config, 'Moon 2D ' + GameVersion);
     try
       Game := TMoonGame.Create(Monsters, Host.Renderer, Host.Window,
-        Levels, Config);
+        Levels, Zones, Config);
       try
         Host.Run(Game);
       finally

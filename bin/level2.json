@@ -5986,6 +5986,15 @@
     {"screen": 12, "x": 1, "y": 11},
     {"screen": 13, "x": 2, "y": 11}
   ],
+  "zones": [
+    {"title": "Туннели", "titleEn": "Tunnels", "screen": 1},
+    {"title": "Карусель", "titleEn": "Carousel", "screen": 7},
+    {"title": "Арена грейвелов", "titleEn": "Gravel arena", "screen": 9},
+    {"title": "Лунная тоска", "titleEn": "Lunar longing", "screen": 10},
+    {"title": "Таран", "titleEn": "The Ram", "screen": 13, "stage": "ram"},
+    {"title": "Лунный призыв", "titleEn": "Lunar call", "screen": 13, "stage": "pastBunker"},
+    {"title": "Бой в воздухе", "titleEn": "Air fight", "screen": 13, "stage": "aboard"}
+  ],
   "shutDoors": [9, 10, 11, 12],
   "sealedDoors": [13],
   "farPlane": {
