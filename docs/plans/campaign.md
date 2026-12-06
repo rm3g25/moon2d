@@ -1,6 +1,7 @@
 # The campaign: zones, one save slot, continue from a zone
 
-Status: decided 2026-12-06, wanted for the next version; nothing built.
+Status: decided 2026-12-06, part of the 3.0 release (left before the
+tag, `ROADMAP.md`); nothing built.
 The menu as built is `mechanics/menu.md`.
 
 ## Why

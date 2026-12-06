@@ -59,6 +59,8 @@ release plan are the session "план релиза 3.0" in
 is written into the plans, not into the code.
 
 **Left before the tag** (the order is not decided):
+- the campaign: the levels cut into zones, one save slot, continue from
+  any zone reached - `plans/campaign.md` (decided 2026-12-06);
 - README for the 3.x line (it still says "Version 2 finished the original
   game"), the stale comments of `Render.Tiles` / `AttachSpriteSet`,
   `legacyTrailing` in the level JSON, the regeneration of both codebase
@@ -206,9 +208,6 @@ and the ideas below when a level asks for them.
 
 ## Ideas without a place in the order
 
-- **The campaign: zones and one save slot** - `plans/campaign.md`
-  (decided 2026-12-06; wanted for the next version, its place in the
-  order not set).
 - **Several forms and several henshins, a third kind of bullet** -
   `plans/hero-forms.md` (recorded 2026-09-27).
 - **Selene in the menu** - `plans/selene-menu.md` (recorded 2026-09-30;
