@@ -34,6 +34,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `level-3.md` | step 4: the residential sector, the first wide level |
 | `train-level.md` | step 5: the ore train on the belt and the living backdrop of arena 3 |
 | `big-rooms.md` | step 6: a room larger than the frame, the camera over it; the assessment against the code |
+| `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached |
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |
 | `selene-menu.md` | the menu moon becoming Selene; the texture is done |
 | `wad-packing.md` | one container for the resources |

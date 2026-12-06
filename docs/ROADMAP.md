@@ -206,6 +206,9 @@ and the ideas below when a level asks for them.
 
 ## Ideas without a place in the order
 
+- **The campaign: zones and one save slot** - `plans/campaign.md`
+  (decided 2026-12-06; wanted for the next version, its place in the
+  order not set).
 - **Several forms and several henshins, a third kind of bullet** -
   `plans/hero-forms.md` (recorded 2026-09-27).
 - **Selene in the menu** - `plans/selene-menu.md` (recorded 2026-09-30;
