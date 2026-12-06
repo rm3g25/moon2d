@@ -35,6 +35,14 @@ type
   // VolumeSteps - full
   TVolume = 0..10;
 
+  // The one campaign: the name it was started under and the furthest zone
+  // reached, counted from 1 through every level; 0 - none started
+  TCampaignSave = record
+    Name: string;
+    Zone: Integer;
+    function Exists: Boolean;
+  end;
+
   TGameConfig = record
     WindowWidth: Integer;
     WindowHeight: Integer;
@@ -46,6 +54,7 @@ type
     Language: TLanguage;
     MusicVolume: TVolume;
     SoundVolume: TVolume;
+    Campaign: TCampaignSave;
     class function Defaults: TGameConfig; static;
   end;
 
@@ -59,9 +68,14 @@ const
   // the dictionary files (lang\en.json) - one vocabulary, two readers
   LanguageIds: array [TLanguage] of string = ('en', 'ru');
   VolumeSteps = High(TVolume);
+  DefaultCampaignName = 'Player 1';
+  MaxCampaignNameLength = 12;
 
 // %APPDATA%\Moon2D\settings.json - the player's layer.
 function UserSettingsFileName: string;
+// %APPDATA%\Moon2D\zones - the snapshots of the campaign's zones the game
+// takes as the hero comes into them; the menu shows them in the list
+function UserZonesFolder: string;
 
 // Defaults, then AShippedFileName over them, then ASettingsFileName over
 // that; each file overrides only the keys it holds. A file with any
@@ -89,10 +103,19 @@ procedure SaveWindowFullscreen(const AFileName: string; AValue: Boolean);
 procedure SaveMusicVolume(const AFileName: string; AValue: TVolume);
 procedure SaveSoundVolume(const AFileName: string; AValue: TVolume);
 
+// Same contract as SaveGameDifficulty, for the "campaign" section: a new
+// campaign writes both keys, a zone reached the zone alone.
+procedure SaveCampaign(const AFileName: string; const ACampaign: TCampaignSave);
+procedure SaveCampaignZone(const AFileName: string; AZone: Integer);
+
+// Trimmed and cut to MaxCampaignNameLength; nothing left is the default
+// name
+function CampaignNameOf(const AText: string): string;
+
 implementation
 
 uses
-  System.SysUtils, System.IOUtils, System.JSON;
+  System.SysUtils, System.IOUtils, System.JSON, System.Math;
 
 const
   // config.json keys read by both the loader and a saver - protocol
@@ -105,9 +128,13 @@ const
   AudioSectionKey = 'audio';
   MusicVolumeKey = 'music';
   SoundVolumeKey = 'sounds';
+  CampaignSectionKey = 'campaign';
+  CampaignNameKey = 'name';
+  CampaignZoneKey = 'zone';
 
   SettingsFolderName = 'Moon2D';
   SettingsFileName = 'settings.json';
+  ZonesFolderName = 'zones';
 
 class function TGameConfig.Defaults: TGameConfig;
 begin
@@ -128,6 +155,20 @@ begin
   Result.Language := lgEnglish; // the release speaks English first
   Result.MusicVolume := VolumeSteps;
   Result.SoundVolume := VolumeSteps;
+  Result.Campaign.Name := DefaultCampaignName;
+  Result.Campaign.Zone := 0;
+end;
+
+function TCampaignSave.Exists: Boolean;
+begin
+  Result := Zone > 0;
+end;
+
+function CampaignNameOf(const AText: string): string;
+begin
+  Result := Copy(Trim(AText), 1, MaxCampaignNameLength).Trim;
+  if Result = '' then
+    Result := DefaultCampaignName;
 end;
 
 // Out of range is the nearest end, not a fallback to full: a hand-edited
@@ -187,6 +228,12 @@ begin
     SettingsFolderName), SettingsFileName);
 end;
 
+function UserZonesFolder: string;
+begin
+  Result := TPath.Combine(ExtractFileDir(UserSettingsFileName),
+    ZonesFolderName);
+end;
+
 // Reads the keys AFileName holds over ABase; a key the file lacks keeps
 // the value ABase had. A layer applies whole or not at all, never as a
 // half-applied mixture.
@@ -234,6 +281,15 @@ begin
           MusicVolumeKey, Result.MusicVolume));
         Result.SoundVolume := ClampVolume(Audio.GetValue<Integer>(
           SoundVolumeKey, Result.SoundVolume));
+      end;
+
+      var Campaign := Root.GetValue<TJSONObject>(CampaignSectionKey, nil);
+      if Assigned(Campaign) then
+      begin
+        Result.Campaign.Name := CampaignNameOf(Campaign.GetValue<string>(
+          CampaignNameKey, Result.Campaign.Name));
+        Result.Campaign.Zone := Max(0, Campaign.GetValue<Integer>(
+          CampaignZoneKey, Result.Campaign.Zone));
       end;
     finally
       Root.Free;
@@ -328,6 +384,19 @@ procedure SaveSoundVolume(const AFileName: string; AValue: TVolume);
 begin
   SaveKey(AFileName, AudioSectionKey, SoundVolumeKey,
     TJSONNumber.Create(AValue));
+end;
+
+procedure SaveCampaign(const AFileName: string; const ACampaign: TCampaignSave);
+begin
+  SaveKey(AFileName, CampaignSectionKey, CampaignNameKey,
+    TJSONString.Create(ACampaign.Name));
+  SaveCampaignZone(AFileName, ACampaign.Zone);
+end;
+
+procedure SaveCampaignZone(const AFileName: string; AZone: Integer);
+begin
+  SaveKey(AFileName, CampaignSectionKey, CampaignZoneKey,
+    TJSONNumber.Create(AZone));
 end;
 
 end.

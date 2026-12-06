@@ -4,6 +4,12 @@
   takes the nearest end; a saved volume reads back; saving one key keeps
   the others.
 
+  The campaign's slot: none with no settings; a campaign saved reads back,
+  its name in any letters; a zone reached keeps the name; a new campaign
+  takes the slot whole; the slot keeps the other keys and they keep it; a
+  long name is cut, an empty one is the default, a zone below one means no
+  campaign.
+
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
 unit Tests.Game.Config;
@@ -38,10 +44,45 @@ type
     procedure TestSavingAVolumeKeepsTheOtherKeys;
   end;
 
+  [TestFixture]
+  TConfigCampaignTests = class
+  private
+    FFolder: string;
+    function SettingsFile: string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+
+    [Test]
+    procedure TestNoSettingsNoCampaign;
+    [Test]
+    procedure TestASavedCampaignReadsBack;
+    [Test]
+    procedure TestAZoneReachedKeepsTheName;
+    [Test]
+    procedure TestANewCampaignTakesTheSlotWhole;
+    [Test]
+    procedure TestTheSlotAndTheOtherKeysKeepEachOther;
+    [Test]
+    procedure TestALongNameIsCut;
+    [Test]
+    procedure TestAnEmptyNameIsTheDefault;
+    [Test]
+    procedure TestAZoneBelowOneMeansNoCampaign;
+  end;
+
 implementation
 
 uses
   System.SysUtils, System.IOUtils, Game.Config;
+
+function Campaign(const AName: string; AZone: Integer): TCampaignSave;
+begin
+  Result.Name := AName;
+  Result.Zone := AZone;
+end;
 
 procedure TConfigVolumeTests.Setup;
 begin
@@ -108,7 +149,103 @@ begin
   Assert.AreEqual(3, Integer(Config.MusicVolume), 'Music');
 end;
 
+procedure TConfigCampaignTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, TPath.GetGUIDFileName);
+  ForceDirectories(FFolder);
+end;
+
+procedure TConfigCampaignTests.TearDown;
+begin
+  TDirectory.Delete(FFolder, True);
+end;
+
+function TConfigCampaignTests.SettingsFile: string;
+begin
+  Result := TPath.Combine(FFolder, 'settings.json');
+end;
+
+// The slot as the settings over no shipped file give it
+function LoadCampaign(const ASettingsFile: string): TCampaignSave;
+begin
+  Result := LoadGameConfig(TPath.Combine(ExtractFileDir(ASettingsFile),
+    'config.json'), ASettingsFile).Campaign;
+end;
+
+procedure TConfigCampaignTests.TestNoSettingsNoCampaign;
+begin
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.IsFalse(Slot.Exists, 'No campaign');
+  Assert.AreEqual(0, Slot.Zone, 'Zone');
+  Assert.AreEqual(DefaultCampaignName, Slot.Name, 'Name');
+end;
+
+procedure TConfigCampaignTests.TestASavedCampaignReadsBack;
+begin
+  SaveCampaign(SettingsFile, Campaign('Илья', 7));
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.IsTrue(Slot.Exists, 'A campaign');
+  Assert.AreEqual('Илья', Slot.Name, 'Name');
+  Assert.AreEqual(7, Slot.Zone, 'Zone');
+end;
+
+procedure TConfigCampaignTests.TestAZoneReachedKeepsTheName;
+begin
+  SaveCampaign(SettingsFile, Campaign('Ilia', 3));
+  SaveCampaignZone(SettingsFile, 5);
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.AreEqual('Ilia', Slot.Name, 'Name');
+  Assert.AreEqual(5, Slot.Zone, 'Zone');
+end;
+
+procedure TConfigCampaignTests.TestANewCampaignTakesTheSlotWhole;
+begin
+  SaveCampaign(SettingsFile, Campaign('Ilia', 9));
+  SaveCampaign(SettingsFile, Campaign('Sasha', 1));
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.AreEqual('Sasha', Slot.Name, 'Name');
+  Assert.AreEqual(1, Slot.Zone, 'Zone');
+end;
+
+procedure TConfigCampaignTests.TestTheSlotAndTheOtherKeysKeepEachOther;
+begin
+  SaveGameDifficulty(SettingsFile, dfHard);
+  SaveCampaign(SettingsFile, Campaign('Ilia', 4));
+  SaveMusicVolume(SettingsFile, 2);
+  var Config := LoadGameConfig(TPath.Combine(FFolder, 'config.json'),
+    SettingsFile);
+  Assert.AreEqual(Ord(dfHard), Ord(Config.Difficulty), 'Difficulty');
+  Assert.AreEqual(2, Integer(Config.MusicVolume), 'Music');
+  Assert.AreEqual('Ilia', Config.Campaign.Name, 'Name');
+  Assert.AreEqual(4, Config.Campaign.Zone, 'Zone');
+end;
+
+procedure TConfigCampaignTests.TestALongNameIsCut;
+begin
+  TFile.WriteAllText(SettingsFile,
+    '{"campaign": {"name": "Alexander the Great", "zone": 2}}',
+    TEncoding.UTF8);
+  Assert.AreEqual(MaxCampaignNameLength, Length(LoadCampaign(SettingsFile).Name));
+end;
+
+procedure TConfigCampaignTests.TestAnEmptyNameIsTheDefault;
+begin
+  TFile.WriteAllText(SettingsFile, '{"campaign": {"name": "  ", "zone": 2}}',
+    TEncoding.UTF8);
+  Assert.AreEqual(DefaultCampaignName, LoadCampaign(SettingsFile).Name);
+end;
+
+procedure TConfigCampaignTests.TestAZoneBelowOneMeansNoCampaign;
+begin
+  TFile.WriteAllText(SettingsFile, '{"campaign": {"name": "Ilia", "zone": -4}}',
+    TEncoding.UTF8);
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.IsFalse(Slot.Exists, 'No campaign');
+  Assert.AreEqual(0, Slot.Zone, 'Zone');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TConfigVolumeTests);
+  TDUnitX.RegisterTestFixture(TConfigCampaignTests);
 
 end.
