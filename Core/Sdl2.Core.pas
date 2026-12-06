@@ -49,6 +49,7 @@ const
   SdlEventQuit = $100;
   SdlEventKeyDown = $300;
   SdlEventKeyUp = $301;
+  SdlEventTextInput = $303;
   SdlEventMouseMotion = $400;
   SdlEventMouseButtonDown = $401;
   SdlEventMouseButtonUp = $402;
@@ -84,6 +85,8 @@ const
   // Scancodes (physical keys, layout-independent)
   SdlScancodeReturn = 40;
   SdlScancodeEscape = 41;
+  SdlScancodeBackspace = 42;
+  SdlScancodeKpEnter = 88;
   SdlScancodeLCtrl = 224;
   SdlScancodeLAlt = 226;
   SdlScancodeRCtrl = 228;
@@ -189,6 +192,15 @@ type
     Keysym: TSdlKeysym;
   end;
 
+  // What a key typed, as the keyboard layout has it. SDL2 starts text input
+  // with its video subsystem, so these come without SDL_StartTextInput
+  TSdlTextInputEvent = record
+    EventType: UInt32;
+    Timestamp: UInt32;
+    WindowId: UInt32;
+    Text: array [0..31] of AnsiChar; // UTF-8, nul-terminated
+  end;
+
   TSdlMouseMotionEvent = record
     EventType: UInt32;
     Timestamp: UInt32;
@@ -235,6 +247,7 @@ type
       2: (Motion: TSdlMouseMotionEvent);
       3: (Button: TSdlMouseButtonEvent);
       5: (Wheel: TSdlMouseWheelEvent);
+      6: (Text: TSdlTextInputEvent);
       4: (Padding: array [0..55] of Byte);
   end;
   PSdlEvent = ^TSdlEvent;

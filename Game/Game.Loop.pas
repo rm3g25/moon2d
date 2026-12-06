@@ -37,6 +37,9 @@ type
       virtual; abstract;
     procedure HandleKey(AScancode: Integer; AAction: TKeyAction;
       AIsRepeat: Boolean); virtual;
+    // What a key typed, as the keyboard layout has it - for a field to
+    // type a name into; HandleKey still hears the key itself
+    procedure HandleTextInput(const AText: string); virtual;
     // X/Y arrive in logical coordinates (SDL translates when logical
     // size is active) - for Moon 2D that is the frame of Game.Space.
     procedure HandleMouseMove(AX, AY: Integer); virtual;
@@ -93,6 +96,10 @@ procedure TGameApp.HandleKey(AScancode: Integer; AAction: TKeyAction;
   AIsRepeat: Boolean);
 begin
   // Default: nothing. Subclasses override what they care about.
+end;
+
+procedure TGameApp.HandleTextInput(const AText: string);
+begin
 end;
 
 procedure TGameApp.HandleMouseMove(AX, AY: Integer);
@@ -257,6 +264,8 @@ begin
           Event.Key.IsRepeat <> 0);
       SdlEventKeyUp:
         AApp.HandleKey(Event.Key.Keysym.Scancode, kaUp, False);
+      SdlEventTextInput:
+        AApp.HandleTextInput(UTF8ToString(PAnsiChar(@Event.Text.Text)));
       SdlEventMouseMotion:
         AApp.HandleMouseMove(Event.Motion.X, Event.Motion.Y);
       SdlEventMouseButtonDown:
