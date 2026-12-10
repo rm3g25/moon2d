@@ -186,6 +186,46 @@ type
     X, Y: Integer;
   end;
 
+  // The part of every screen a level is played in where that is narrower
+  // than the screen: its sides in game units. The door of 2008 and the
+  // way in stand at them; what keeps the hero and the rest between them
+  // is the collision of the cells outside. No room - the whole screen.
+  // JSON: "room": {"left": 3, "right": 13}, cells from the screen's left.
+  TLevelRoom = record
+    Left: Integer;
+    Right: Integer;
+  end;
+
+  // The gun in the hero's hands from the level's start, as a pickup
+  // would give it
+  THeroGun = record
+    Given: Boolean;
+    WeaponType: Integer;
+    FireCooldown: Integer;
+    BulletSpeed: Integer;
+    BulletGravity: Integer;
+  end;
+
+  // A hero in art of the level's own: the set holds his frames
+  // (sequences walk, death, henshin), his arm and guns (frames) and his
+  // shot (bullet, bullet2..8). No set - the game's own hero, and nothing
+  // else here is read. JSON: "hero": {"set": "bonuslevel",
+  // "shoulder": [20, 9], "sink": 0, "muzzleReach": 12, "weapon": {...}},
+  // the weapon's keys as a pickup's in monsters.json.
+  THeroLook = record
+    SetName: string;
+    // Where the arm turns: units from the corner of the frame that faces
+    // right; facing left, it is mirrored with the frame
+    ShoulderX: Integer;
+    ShoulderY: Integer;
+    // How far under the feet line the frame's bottom stands
+    Sink: Integer;
+    // From the hand along the shot to where a bullet is born
+    MuzzleReach: Integer;
+    Gun: THeroGun;
+    function Custom: Boolean;
+  end;
+
   TLevel = class
   private
     FId: string;
@@ -219,6 +259,8 @@ type
     FDynamics: TDynamicObjects;
     FFarPlane: TFarPlaneDef;
     FTitles: TTitlesDef;
+    FRoom: TLevelRoom;
+    FHeroLook: THeroLook;
     procedure ParseRoot(const ARoot: TJSONObject; const ALevelDir: string);
     procedure ParseTiles(const ATiles: TJSONObject);
     procedure ParseEntities(const AArr: TJSONArray);
@@ -289,6 +331,9 @@ type
     // Backdrop active on a given screen (last change wins); Image = ''
     // when the level defines none.
     function BackgroundFor(AScreen: Integer): TBackgroundChange;
+    // False - the level names no backdrop at all: it stands on black and
+    // ships no set of them
+    function HasBackdrops: Boolean;
     // The respawn point of a screen; False when the level names none
     function TryFindRespawn(AScreen: Integer;
       out APoint: TRespawnPoint): Boolean;
@@ -350,6 +395,8 @@ type
     property FarPlane: TFarPlaneDef read FFarPlane;
     // The titles that close the level (Levels.Titles); not Present - none
     property Titles: TTitlesDef read FTitles;
+    property Room: TLevelRoom read FRoom;
+    property HeroLook: THeroLook read FHeroLook;
   end;
 
 implementation
@@ -374,6 +421,9 @@ resourcestring
     + 'which no entity carries';
   SLevelObjectBadScreen = 'Level "%s": object "%s" sits on screen %d of %d';
   SLevelObjectBadWidth = 'Level "%s": object "%s" is %d units wide';
+  SLevelBadRoom = 'Level "%s": the room spans cells %d..%d of %d';
+  SLevelBadShoulder = 'Level "%s": the hero''s shoulder takes two numbers, '
+    + 'not %d';
   SLevelDynamicBadScreen = 'Level "%s": a dynamic object stands on screens '
     + '%d..%d of %d';
   SLevelEventTargetUnknown = 'Level "%s": event "%s" turns "%s", '
@@ -621,6 +671,16 @@ begin
       Result := Change;
 end;
 
+function THeroLook.Custom: Boolean;
+begin
+  Result := SetName <> '';
+end;
+
+function TLevel.HasBackdrops: Boolean;
+begin
+  Result := Length(FBackgrounds) > 0;
+end;
+
 procedure TLevel.LoadFromFile(const AFileName: string);
 var
   Root: TJSONObject;
@@ -725,6 +785,56 @@ begin
         Result := Result + [SpawnWearer(Event.Id, Action.Spawn)];
 end;
 
+function ReadRoom(const ARoot: TJSONObject; const ALevelId: string;
+  AGridWidth: Integer): TLevelRoom;
+begin
+  Result.Left := 0;
+  Result.Right := AGridWidth * TileSize;
+  var RoomObj := ARoot.GetValue<TJSONObject>('room', nil);
+  if RoomObj = nil then
+    Exit;
+
+  var LeftCell := RoomObj.GetValue<Integer>('left');
+  var RightCell := RoomObj.GetValue<Integer>('right');
+  if (LeftCell < 0) or (RightCell > AGridWidth) or (LeftCell >= RightCell) then
+    raise ELevelError.CreateFmt(SLevelBadRoom,
+      [ALevelId, LeftCell, RightCell, AGridWidth]);
+  Result.Left := LeftCell * TileSize;
+  Result.Right := RightCell * TileSize;
+end;
+
+function ReadHeroGun(const AHeroObj: TJSONObject): THeroGun;
+begin
+  Result := Default(THeroGun);
+  var GunObj := AHeroObj.GetValue<TJSONObject>('weapon', nil);
+  if GunObj = nil then
+    Exit;
+  Result.Given := True;
+  Result.WeaponType := GunObj.GetValue<Integer>('weaponType');
+  Result.FireCooldown := GunObj.GetValue<Integer>('fireCooldown');
+  Result.BulletSpeed := GunObj.GetValue<Integer>('bulletSpeed');
+  Result.BulletGravity := GunObj.GetValue<Integer>('bulletGravity');
+end;
+
+function ReadHeroLook(const ARoot: TJSONObject;
+  const ALevelId: string): THeroLook;
+begin
+  Result := Default(THeroLook);
+  var HeroObj := ARoot.GetValue<TJSONObject>('hero', nil);
+  if HeroObj = nil then
+    Exit;
+
+  Result.SetName := HeroObj.GetValue<string>('set');
+  var Shoulder := HeroObj.GetValue<TJSONArray>('shoulder');
+  if Shoulder.Count <> 2 then
+    raise ELevelError.CreateFmt(SLevelBadShoulder, [ALevelId, Shoulder.Count]);
+  Result.ShoulderX := Shoulder.Items[0].GetValue<Integer>;
+  Result.ShoulderY := Shoulder.Items[1].GetValue<Integer>;
+  Result.Sink := HeroObj.GetValue<Integer>('sink', 0);
+  Result.MuzzleReach := HeroObj.GetValue<Integer>('muzzleReach', 0);
+  Result.Gun := ReadHeroGun(HeroObj);
+end;
+
 // A list of screens, 1-based; none for a list the level leaves out
 function ReadScreens(const AArr: TJSONArray): TArray<Integer>;
 begin
@@ -750,6 +860,8 @@ begin
   var Grid := ARoot.GetValue<TJSONObject>('grid');
   FGridWidth := Grid.GetValue<Integer>('width');
   FGridHeight := Grid.GetValue<Integer>('height');
+  FRoom := ReadRoom(ARoot, FId, FGridWidth);
+  FHeroLook := ReadHeroLook(ARoot, FId);
 
   var PaletteArr := ARoot.GetValue<TJSONArray>('tilePalette');
   SetLength(FTilePalette, PaletteArr.Count);

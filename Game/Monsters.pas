@@ -2454,7 +2454,16 @@ begin
   if FAnimSets.TryGetValue(AMnsName, Result) then
     Exit;
 
+  // 'set:name' - a set of several monsters, this one's frames in its
+  // sequences name.alive and name.death
   var SetName := ChangeFileExt(AMnsName, '');
+  var Prefix := '';
+  var Split := Pos(SetQualifier, AMnsName);
+  if Split > 0 then
+  begin
+    SetName := Copy(AMnsName, 1, Split - 1);
+    Prefix := Copy(AMnsName, Split + 1, Length(AMnsName)) + '.';
+  end;
   var SpriteSet := TSpriteSet.Create(SpriteSetsDir + SetName + '.mset');
   FSpriteSets.Add(SpriteSet);
 
@@ -2463,7 +2472,7 @@ begin
   Cache.ExpectDenseArtAbove(Frame2008Side);
   FSetCaches.Add(Cache);
 
-  Result := LoadAnimSet(Cache, SpriteSet);
+  Result := LoadAnimSet(Cache, SpriteSet, Prefix);
   FAnimSets.Add(AMnsName, Result);
 end;
 

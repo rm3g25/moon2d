@@ -46,6 +46,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `arena-3/` | level 2 finale: the tunnels and the TEK machine (end of 3.0) - a folder, one file per part of the fight, its index in `arena-3/README.md` |
 | `blasts.md` | the look of an explosion, sparks, the blast wave, the shards |
 | `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached, the zone snapshots |
+| `bonus-level.md` | the bonus level: a level outside the campaign in art of its own - the room narrower than the screen, the level's own hero, monsters out of one set |
 | `boss-1.md` | the level 1 boss TEK-R1 in HD, its pilot, the damage ceiling |
 | `chase-backdrop.md` | the far plane of arena 3's chase: the city in the crater, its dome frames, its life, the farm; the stand and the art pipeline |
 | `engine.md` | the frame: window, frame and screen, shake, settings, unit folders, draw batching, system requirements |

@@ -26,6 +26,10 @@ uses
   System.SysUtils, System.Math, System.Generics.Collections,
   Sdl2.Core, Render.Sprites, Sprites.Sets;
 
+const
+  // The set of the game's own arms, guns and shots
+  WeaponSetName = 'weapon';
+
 type
   // The k/t fan formula of 2008 appears five times across the game with
   // only these four numbers changing - the classic travel test: values
@@ -83,9 +87,10 @@ type
     FBurstTextures: array [2..8] of PSdlTexture;
   public
     // ABaseName: 'bullet' for the hero, 'bull' for monsters -
-    // flight frame <name>.bmp, destruction frames <name>2..8.bmp
+    // flight frame <name>.bmp, destruction frames <name>2..8.bmp.
+    // ASetName: the set they are read from
     constructor Create(const ARenderer: PSdlRenderer;
-      const ABaseName: string);
+      const ABaseName: string; const ASetName: string = WeaponSetName);
     destructor Destroy; override;
 
     procedure NewBullet(ASpeed: Integer; AX, AY: Double;
@@ -173,14 +178,15 @@ end;
 // ---------------------------------------------------------------------------
 
 constructor TBurst.Create(const ARenderer: PSdlRenderer;
-  const ABaseName: string);
+  const ABaseName: string; const ASetName: string);
 begin
   inherited Create;
   FBullets := TObjectList<TBullet>.Create(True);
   FCache := TSpriteCache.Create(ARenderer);
-  if FileExists(SpriteSetsDir + 'weapon.mset') then
+  var SetFile := SpriteSetsDir + ASetName + '.mset';
+  if FileExists(SetFile) then
   begin
-    FSpriteSet := TSpriteSet.Create(SpriteSetsDir + 'weapon.mset');
+    FSpriteSet := TSpriteSet.Create(SetFile);
     FCache.AttachSpriteSet(FSpriteSet);
   end;
   FFlightTexture := FCache.Get(ABaseName + '.png');

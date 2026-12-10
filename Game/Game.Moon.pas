@@ -44,6 +44,9 @@ const
   // Levels are discovered by this pattern at startup; their zones make the
   // campaign, opened one by one as the hero reaches them
   LevelFilePattern = 'level%d.json';
+  // A level outside the campaign, started from the main screen once the
+  // game has been played to its end
+  BonusLevelFile = 'bonuslevel.json';
 
 type
   // gsMenu: the moon-over-starfield menu (Menu) - the boot state.
@@ -566,6 +569,10 @@ type
     function BulletStruckRamBunker(const ABullet: TBullet): Boolean;
     function CurrentLevelIsLast: Boolean;
     procedure BeginEnding;
+    procedure NoteCampaignWon;
+    function BonusLevelOpen: Boolean;
+    procedure BidFarewell;
+    procedure LeaveLevelForMenu;
     procedure DrawEnding(AAlpha: Double);
     procedure HandleEndingClick;
     procedure LeaveEndingForMenu;
@@ -836,6 +843,9 @@ const
   // won, the hero lingers this many ticks over the wreckage - about
   // twelve seconds at the real 33 Hz - then the campaign moves on
   LevelEndLingerTicks = 400;
+  // The farewell of a level outside the campaign stands this long, about
+  // four seconds, before the menu
+  FarewellTicks = 130;
   // 'Обычная'/'Сложная'/'Дикая' of 2008: hero hearts at level start
   // (moon.dpr 1714-1716) and the monster-lives multiplier handed to
   // FindMostersOnScreen (1092-1094). AddGravel(0/1/3) joins in the
@@ -1120,6 +1130,7 @@ begin
   FMenu := TMoonMenu.Create(ARenderer, FSprites, FFont, ALevels, AZones,
     MenuArt);
   FMenu.Campaign := FCampaign;
+  FMenu.BonusLevelOpen := BonusLevelOpen;
   FMenu.PreviewFolder := UserZonesFolder;
   FMenu.Difficulty := FDifficulty;
   FMenu.MusicVolume := AConfig.MusicVolume;
@@ -1308,7 +1319,8 @@ begin
   FBackgroundCache := TSpriteCache.Create(FRenderer);
   FBackgroundCache.DisableColorKey;
   FBackgroundCache.EnableLinearFilter;
-  FBackgroundCache.AttachSpriteSet(OpenLevelArtSet('backdrops'));
+  if FLevel.HasBackdrops then
+    FBackgroundCache.AttachSpriteSet(OpenLevelArtSet('backdrops'));
   FTiles := TTileScreenRenderer.Create(FSprites, FTileCache,
     FBackgroundCache, FLevel);
 
@@ -1591,6 +1603,7 @@ end;
 // straight from the door out of the last level's last screen
 procedure TMoonGame.BeginEnding;
 begin
+  NoteCampaignWon;
   FState := gsEnding;
   // The campaign is over: nothing to resume behind the last screen, and
   // Escape on the menu after it comes back to the menu
@@ -1628,6 +1641,43 @@ begin
     LeaveEndingForMenu;
 end;
 
+// Kept whatever campaign comes after: what the end of the game opens
+// stays open
+procedure TMoonGame.NoteCampaignWon;
+begin
+  if FCampaign.Complete then
+    Exit;
+  FCampaign.Complete := True;
+  SaveCampaignComplete(UserSettingsFileName);
+  FMenu.BonusLevelOpen := BonusLevelOpen;
+end;
+
+function TMoonGame.BonusLevelOpen: Boolean;
+begin
+  Result := FCampaign.Complete and FileExists(BonusLevelFile);
+end;
+
+// The last door of a level outside the campaign: a word of farewell, and
+// the menu when it has been read
+procedure TMoonGame.BidFarewell;
+begin
+  if FEndLevelTimer > 0 then
+    Exit;
+  FMessages.ShowBig(Tr(SBonusLevelDone), FarewellTicks);
+  FEndLevelTimer := FarewellTicks;
+end;
+
+// Nothing to resume behind a level that is over
+procedure TMoonGame.LeaveLevelForMenu;
+begin
+  FState := gsMenu;
+  FResumeState := gsMenu;
+  FMenu.HasActiveGame := False;
+  FMenu.ShowMain;
+  ReleaseHeldKeys;
+  FAudio.PlayMusic(MenuMusicFile, mmLoop);
+end;
+
 // The items come in over the same sky. The end track plays on in the menu
 // and the titles' clock with it, till the track is over (EndTitles); any
 // other track gives way to the menu's theme
@@ -1655,7 +1705,10 @@ begin
       FBonus := Carried;
       Exit;
     end;
-  OpenMenu;
+  if FLevelIndex < 0 then
+    LeaveLevelForMenu
+  else
+    OpenMenu;
 end;
 
 // The slot is the new campaign's from now on, on its first zone: the old
@@ -1927,6 +1980,8 @@ begin
       StartCampaign(AResult.CampaignName);
     mcPlayZone:
       EnterZone(AResult.Zone);
+    mcBonusLevel:
+      LoadLevel(BonusLevelFile);
     mcResume:
       ResumeGame;
     mcToggleFullscreen:
@@ -2048,12 +2103,14 @@ begin
 end;
 
 procedure TMoonGame.HandleScreenTransitions;
-const
-  // Verbatim moon.dpr 1071-1073: the door sits at x > 512-33
-  RightDoorX = ScreenWidth - 33;
 begin
-  if FHero.X < 2 then
-    FHero.SetScreenX(2); // no way back - the 2008 doors open one way
+  // The sides of the screen, or of the room of a level played in a part
+  // of it
+  var Room := FLevel.Room;
+  // The door of 2008 sat at x > 512-33: 33 short of the right side
+  var RightDoorX := Room.Right - 33;
+  if FHero.X < Room.Left + 2 then
+    FHero.SetScreenX(Room.Left + 2); // no way back - the 2008 doors open one way
   if FHero.X <= RightDoorX then
     Exit;
 
@@ -2068,7 +2125,7 @@ begin
       var LeftX := FHero.X;
       var LeftY := FHero.Y;
       FHero.Screen := FHero.Screen + 1;
-      FHero.SetScreenX(4);
+      FHero.SetScreenX(Room.Left + 4);
       // The rite crosses by the door's step before the new screen is
       // greeted: a trigger there may begin a rite of its own, and that
       // one has crossed nothing. A trigger that moves the hero is a leap
@@ -2089,6 +2146,8 @@ begin
       BeginEnding;
       Exit;
     end;
+    if FLevelIndex < 0 then
+      BidFarewell;
   end;
 
   // A closed door is a wall. Refusing only the transition let the hero
@@ -2983,6 +3042,9 @@ begin
   // Project[8] of the .moon manifest played here in 2008 (moon.dpr 1731).
   // Remembered as the restart track until a changeMusic trigger takes over
   FCurrentMusic := FLevel.Music;
+  // No track of the level's own: the menu's must not play on over it
+  if FCurrentMusic = '' then
+    FAudio.StopMusic;
   FAudio.PlayMusic(FCurrentMusic, mmLoop);
   FShroud.Start(EntryLook);
   FireScreenTriggers;
@@ -6571,6 +6633,11 @@ end;
 // backdrop rides in it
 procedure TMoonGame.DrawBackdrop(AAlpha: Single);
 begin
+  if not FLevel.HasBackdrops then
+  begin
+    ClearFrameBlack;
+    Exit;
+  end;
   if FHero.Screen = FLevel.FarPlane.Screen then
     FFarPlanePainter.Draw(FFarPlane.OffsetsAt(AAlpha), FlightEye(AAlpha),
       FFarPlane.Clock, FFarPlane.ClockAt(AAlpha), FTiles.Backdrop(FHero.Screen))

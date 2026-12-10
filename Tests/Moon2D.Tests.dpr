@@ -75,6 +75,7 @@ uses
   Tests.Levels.Capsule in 'Levels\Tests.Levels.Capsule.pas',
   Tests.Levels.Farm in 'Levels\Tests.Levels.Farm.pas',
   Tests.Levels.Doors in 'Levels\Tests.Levels.Doors.pas',
+  Tests.Levels.Room in 'Levels\Tests.Levels.Room.pas',
   Tests.Levels.Grid in 'Levels\Tests.Levels.Grid.pas',
   Tests.Levels.Entities in 'Levels\Tests.Levels.Entities.pas',
   Tests.Levels.Events in 'Levels\Tests.Levels.Events.pas',

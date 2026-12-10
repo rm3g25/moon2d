@@ -7,6 +7,19 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-10: **3.0.144 - the bonus level.** Once the game has been played to
+its end (`campaign`: `complete` in settings.json, kept through any new
+campaign) the main menu offers a bonus level: `bonuslevel.json`, a level
+outside the campaign with tiles, hero, arm, shots and four monsters of
+its own in one set, `bonuslevel.mset`. For it a level may now name a room
+narrower than the screen (`room`: the door of 2008 and the way in stand at
+its sides), a hero in its own art (`hero`: the set, the shoulder the arm
+turns at, the gun he starts with), monsters out of a shared set
+(`spriteList` `set:name`) and no backdrop at all (black, no set of
+backdrops); a level with no track no longer plays on under the menu's.
+Its last door says a word and gives the menu (`bonus-level.md`). Tests:
+`Tests.Levels.Room` (9), `Tests.Game.Config` (+2).
+
 2026-12-06: **3.0.143 - the campaign.** The levels are cut into eleven
 zones (`zones` in the level JSON, read at startup by `Levels.Zones`), and
 one save slot in settings.json keeps the campaign's name and the furthest

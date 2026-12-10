@@ -51,7 +51,7 @@ type
 
   // What the click asked the game to do. mcNone covers both a miss and
   // a navigation click that the menu resolved internally.
-  TMenuCommand = (mcNone, mcNewCampaign, mcPlayZone, mcResume,
+  TMenuCommand = (mcNone, mcNewCampaign, mcPlayZone, mcBonusLevel, mcResume,
     mcToggleFullscreen, mcSetDifficulty, mcSetLanguage, mcSetMusicVolume,
     mcSetSoundVolume, mcQuit);
 
@@ -83,7 +83,7 @@ type
   // Menu-internal item actions; navigation ones resolve inside the menu,
   // the rest surface as TMenuCommand.
   TItemAction = (iaSaves, iaNewCampaign, iaStartCampaign,
-    iaPlayZone, iaResume, iaFullscreen, iaDifficulty, iaCredits, iaAskQuit,
+    iaPlayZone, iaBonusLevel, iaResume, iaFullscreen, iaDifficulty, iaCredits, iaAskQuit,
     iaBack, iaConfirmQuit, iaSound, iaMusicVolume, iaSoundVolume);
 
   TMenuItem = record
@@ -157,6 +157,7 @@ type
     FItems: TArray<TMenuItem>;
     FMouseX, FMouseY: Integer;
     FHasActiveGame: Boolean;
+    FBonusLevelOpen: Boolean;
     FDifficulty: TDifficulty; // display copy: the cells and the note follow it
     // Display copies as well, in cells
     FMusicVolume: TVolume;
@@ -166,6 +167,7 @@ type
     FLanguage: TLanguage;
     FShowcase: TShowcaseKind;
     procedure SetHasActiveGame(AValue: Boolean);
+    procedure SetBonusLevelOpen(AValue: Boolean);
     procedure SetLanguage(AValue: TLanguage);
     procedure SetCampaign(const AValue: TCampaignSave);
     function LoadTexture(const AFileName: string): PSdlTexture;
@@ -268,6 +270,10 @@ type
 
     property HasActiveGame: Boolean read FHasActiveGame
       write SetHasActiveGame;
+    // Set by the host: the game was played to its end and the bonus level
+    // is there to start - the main screen offers it
+    property BonusLevelOpen: Boolean read FBonusLevelOpen
+      write SetBonusLevelOpen;
     // Lent to the titles, which flare it over the world (Hud.Titles)
     property Logo: TMenuLogo read FLogo;
     property Difficulty: TDifficulty read FDifficulty write FDifficulty;
@@ -617,6 +623,15 @@ begin
     ShowMain; // the 'Продолжить игру' line appears/disappears
 end;
 
+procedure TMoonMenu.SetBonusLevelOpen(AValue: Boolean);
+begin
+  if FBonusLevelOpen = AValue then
+    Exit;
+  FBonusLevelOpen := AValue;
+  if FScreen = msMain then
+    ShowMain;
+end;
+
 procedure TMoonMenu.SetCampaign(const AValue: TCampaignSave);
 begin
   FCampaign := AValue;
@@ -659,6 +674,8 @@ begin
         if FCampaign.Exists then
           AddItem(Tr(SSaves), iaSaves);
         AddItem(Tr(SNewCampaign), iaNewCampaign);
+        if FBonusLevelOpen then
+          AddItem(Tr(SBonusLevel), iaBonusLevel);
         // Replaces the whole 2008 resolution submenu: the window is the
         // resolution now, this line (and Alt/Ctrl+Enter) is the only knob.
         // No on/off suffix - the screen itself shows which mode you are in.
@@ -950,6 +967,8 @@ begin
       Result := StartCampaign;
     iaPlayZone:
       Result := PlayZone;
+    iaBonusLevel:
+      Result.Command := mcBonusLevel;
     iaResume:
       Result.Command := mcResume;
     iaFullscreen:

@@ -130,6 +130,7 @@
         <DCCReference Include="Levels\Tests.Levels.Capsule.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Farm.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Doors.pas"/>
+        <DCCReference Include="Levels\Tests.Levels.Room.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Grid.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Entities.pas"/>
         <DCCReference Include="Levels\Tests.Levels.Events.pas"/>

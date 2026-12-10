@@ -127,8 +127,10 @@ function LoadImageSurface(const ASpriteSet: TSpriteSet;
 // The 'alive' and 'death' sequences must both be exactly eight frames:
 // TAnimSet is the 2008 contract and it is fixed-size. The cache must
 // have the same set attached - names resolve through it.
+// A set of several monsters names the sequences of each
+// APrefix + 'alive' and APrefix + 'death'.
 function LoadAnimSet(const ACache: TSpriteCache;
-  const ASpriteSet: TSpriteSet): TAnimSet;
+  const ASpriteSet: TSpriteSet; const APrefix: string = ''): TAnimSet;
 
 // Multiplies the texture's colors per channel, in percent (100 = as
 // painted). The texture keeps it until the next call, so pictures shared
@@ -439,7 +441,7 @@ begin
 end;
 
 function LoadAnimSet(const ACache: TSpriteCache;
-  const ASpriteSet: TSpriteSet): TAnimSet;
+  const ASpriteSet: TSpriteSet; const APrefix: string): TAnimSet;
 
   function FramesOf(const ASequence: string): TArray<string>;
   begin
@@ -451,8 +453,8 @@ function LoadAnimSet(const ACache: TSpriteCache;
 
 begin
   Result := Default(TAnimSet);
-  var Alive := FramesOf('alive');
-  var Death := FramesOf('death');
+  var Alive := FramesOf(APrefix + 'alive');
+  var Death := FramesOf(APrefix + 'death');
   for var i := Low(TFrameIndex) to High(TFrameIndex) do
   begin
     Result.Alive[i] := ACache.Get(Alive[i]);

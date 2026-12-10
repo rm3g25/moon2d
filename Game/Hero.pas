@@ -106,6 +106,10 @@ type
     // Sets are owned here when present; nil means the folder era.
     FSkinSet: TSpriteSet;
     FWeaponSet: TSpriteSet;
+    // The level's own hero; not Custom - the game's
+    FLook: THeroLook;
+    // How far under the feet line the frame's bottom stands
+    FSink: Integer;
     FFrames: array [1..24] of PSdlTexture;
     // The same frames in black and white, the contrast raised: the moon
     // form's look till the hero is drawn anew
@@ -156,6 +160,8 @@ type
       const ASequences: array of string;
       ACount: Integer): TArray<PSdlTexture>;
     procedure BuildMonoFrames(ARenderer: PSdlRenderer);
+    // The arm and the guns out of the level's set, its gun in his hands
+    procedure WearLook;
     function FrameTexture(AFrame: Integer): PSdlTexture;
     procedure SetWeaponAngle;
     // The arm after the cursor, the cooldown of the gun
@@ -363,6 +369,10 @@ const
   OrbLauncherHeldSide = 32;
 
 const
+  HeroSetName = 'hero';
+  WeaponFramesSequence = 'frames';
+
+const
   // Original constants, names preserved for archaeology
   JumpDel = 6;       // jump deceleration divisor (bigger = floatier)
   StartUscor = 4;    // initial jump boost multiplier
@@ -529,7 +539,17 @@ begin
   FMinigunMuzzleLen := 26;
   FCrossDX := 9;  // FINAL: measured by the player against the live
   FCrossDY := 10; // cursor (NumPad tuner, 2026-07-12). Do not theorize.
-  FBullets := TBurst.Create(ARenderer, 'bullet');
+  FLook := ALevel.HeroLook;
+  FSink := Removal;
+  var SkinName := HeroSetName;
+  var ShotSetName := WeaponSetName;
+  if FLook.Custom then
+  begin
+    SkinName := FLook.SetName;
+    ShotSetName := FLook.SetName;
+    FSink := FLook.Sink;
+  end;
+  FBullets := TBurst.Create(ARenderer, 'bullet', ShotSetName);
   FFireCooldown := 15;  // pistol: TWeapon.create('default.txt','bullet',15,10,1)
   FBulletSpeed := 10;
   FBulletGravity := 1;
@@ -551,11 +571,27 @@ begin
 
   // The hero's 1..24 is walk, then death, then the transformed frames -
   // named here rather than counted, as the 2008 list required.
-  StoreFrames(FFrames, OpenFrames(FCache, FSkinSet, 'hero',
+  StoreFrames(FFrames, OpenFrames(FCache, FSkinSet, SkinName,
     HeroFrameSequences, Length(FFrames)));
-  StoreFrames(FWeaponFrames, OpenFrames(FWeaponCache, FWeaponSet, 'weapon',
-    ['frames'], Length(FWeaponFrames)));
+  StoreFrames(FWeaponFrames, OpenFrames(FWeaponCache, FWeaponSet,
+    WeaponSetName, [WeaponFramesSequence], Length(FWeaponFrames)));
+  if FLook.Custom then
+    WearLook;
   BuildMonoFrames(ARenderer);
+end;
+
+// The crosshair stays the game's: its set is attached already, and the
+// names of the level's arm are not in it
+procedure THero.WearLook;
+begin
+  FWeaponCache.AttachSpriteSet(FSkinSet);
+  StoreFrames(FWeaponFrames, ReadSetFrames(FWeaponCache, FSkinSet,
+    [WeaponFramesSequence], Length(FWeaponFrames)));
+
+  var Gun := FLook.Gun;
+  if Gun.Given then
+    ApplyWeaponPickup(Gun.WeaponType, Gun.FireCooldown, Gun.BulletSpeed,
+      Gun.BulletGravity);
 end;
 
 procedure THero.BuildMonoFrames(ARenderer: PSdlRenderer);
@@ -1655,6 +1691,12 @@ begin
   BaseAngle := Round(FWeaponAngle);
   if not FDirection then
     BaseAngle := BaseAngle + 180;
+  if FLook.MuzzleReach > 0 then
+  begin
+    var Along := BaseAngle * Pi / 180;
+    SpawnX := SpawnX + FLook.MuzzleReach * Cos(Along);
+    SpawnY := SpawnY - FLook.MuzzleReach * Sin(Along);
+  end;
 
   case FWeaponType of
     0: // pistol
@@ -1797,7 +1839,7 @@ var
   FacingRight: Boolean;
 begin
   Result.Left := Round(FX);
-  Result.Top := Round(FY - HeroSize + Removal);
+  Result.Top := Round(FY - HeroSize + FSink);
 
   if FDead then
   begin
@@ -1914,6 +1956,13 @@ begin
 
   var ArmX := Round(FX) + ShiftX + AnchorX;
   var ArmY := Round(FY) + Shift - 15;
+  if FLook.Custom then
+  begin
+    ArmX := Round(FX) + FLook.ShoulderX;
+    if not AMouseRight then
+      ArmX := Round(FX) + HeroSize - FLook.ShoulderX;
+    ArmY := Round(FY) - HeroSize + FSink + FLook.ShoulderY;
+  end;
   var Flip := not AMouseRight;
   ASprites.DrawRotated(FWeaponFrames[ArmFrame], ArmX, ArmY,
     AngleSign * DrawAngle, Flip);

@@ -8,7 +8,8 @@
   its name in any letters; a zone reached keeps the name; a new campaign
   takes the slot whole; the slot keeps the other keys and they keep it; a
   long name is cut, an empty one is the default, a zone below one means no
-  campaign.
+  campaign; the game played to its end is no part of the slot - none with
+  no settings, and a new campaign leaves it won.
 
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
@@ -71,6 +72,10 @@ type
     procedure TestAnEmptyNameIsTheDefault;
     [Test]
     procedure TestAZoneBelowOneMeansNoCampaign;
+    [Test]
+    procedure TestNoSettingsNoGameWon;
+    [Test]
+    procedure TestAGameWonOutlivesANewCampaign;
   end;
 
 implementation
@@ -218,6 +223,22 @@ begin
   Assert.AreEqual(2, Integer(Config.MusicVolume), 'Music');
   Assert.AreEqual('Ilia', Config.Campaign.Name, 'Name');
   Assert.AreEqual(4, Config.Campaign.Zone, 'Zone');
+end;
+
+procedure TConfigCampaignTests.TestNoSettingsNoGameWon;
+begin
+  Assert.IsFalse(LoadCampaign(SettingsFile).Complete);
+end;
+
+procedure TConfigCampaignTests.TestAGameWonOutlivesANewCampaign;
+begin
+  SaveCampaign(SettingsFile, Campaign('Ilia', 11));
+  SaveCampaignComplete(SettingsFile);
+  SaveCampaign(SettingsFile, Campaign('Sasha', 1));
+  var Slot := LoadCampaign(SettingsFile);
+  Assert.IsTrue(Slot.Complete, 'Won once, won for good');
+  Assert.AreEqual('Sasha', Slot.Name, 'Name');
+  Assert.AreEqual(1, Slot.Zone, 'Zone');
 end;
 
 procedure TConfigCampaignTests.TestALongNameIsCut;

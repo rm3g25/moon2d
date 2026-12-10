@@ -36,10 +36,13 @@ type
   TVolume = 0..10;
 
   // The one campaign: the name it was started under and the furthest zone
-  // reached, counted from 1 through every level; 0 - none started
+  // reached, counted from 1 through every level; 0 - none started.
+  // Complete - the game was played to its end once, under whatever
+  // campaign: a new one does not take it back
   TCampaignSave = record
     Name: string;
     Zone: Integer;
+    Complete: Boolean;
     function Exists: Boolean;
   end;
 
@@ -107,6 +110,8 @@ procedure SaveSoundVolume(const AFileName: string; AValue: TVolume);
 // campaign writes both keys, a zone reached the zone alone.
 procedure SaveCampaign(const AFileName: string; const ACampaign: TCampaignSave);
 procedure SaveCampaignZone(const AFileName: string; AZone: Integer);
+// The game played to its end: written once and kept
+procedure SaveCampaignComplete(const AFileName: string);
 
 // Trimmed and cut to MaxCampaignNameLength; nothing left is the default
 // name
@@ -131,6 +136,7 @@ const
   CampaignSectionKey = 'campaign';
   CampaignNameKey = 'name';
   CampaignZoneKey = 'zone';
+  CampaignCompleteKey = 'complete';
 
   SettingsFolderName = 'Moon2D';
   SettingsFileName = 'settings.json';
@@ -157,6 +163,7 @@ begin
   Result.SoundVolume := VolumeSteps;
   Result.Campaign.Name := DefaultCampaignName;
   Result.Campaign.Zone := 0;
+  Result.Campaign.Complete := False;
 end;
 
 function TCampaignSave.Exists: Boolean;
@@ -290,6 +297,8 @@ begin
           CampaignNameKey, Result.Campaign.Name));
         Result.Campaign.Zone := Max(0, Campaign.GetValue<Integer>(
           CampaignZoneKey, Result.Campaign.Zone));
+        Result.Campaign.Complete := Campaign.GetValue<Boolean>(
+          CampaignCompleteKey, Result.Campaign.Complete);
       end;
     finally
       Root.Free;
@@ -397,6 +406,12 @@ procedure SaveCampaignZone(const AFileName: string; AZone: Integer);
 begin
   SaveKey(AFileName, CampaignSectionKey, CampaignZoneKey,
     TJSONNumber.Create(AZone));
+end;
+
+procedure SaveCampaignComplete(const AFileName: string);
+begin
+  SaveKey(AFileName, CampaignSectionKey, CampaignCompleteKey,
+    TJSONBool.Create(True));
 end;
 
 end.

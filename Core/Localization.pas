@@ -118,6 +118,10 @@ const
   SPlayZone = 'playZone';
   // A zone reached for the first time, its number saved
   SProgressSaved = 'progressSaved';
+  // The item of the main screen once the game has been played to its end,
+  // and the word at the last door of the level it starts
+  SBonusLevel = 'bonusLevel';
+  SBonusLevelDone = 'bonusLevelDone';
   SDifficultyTitle = 'difficultyTitle';
   // The item of the main screen and the title of the screen it opens
   SSound = 'sound';
@@ -210,7 +214,7 @@ const
     SMainTitle, SSaves, SNewCampaign, SResume, SFullscreen,
     SCredits, SQuit, SBack, SPilotName, SPilotNameHint, SCampaignStart,
     SStartCampaign, SCampaignErasesFmt, SCampaignTitle, SPlayZone,
-    SProgressSaved,
+    SProgressSaved, SBonusLevel, SBonusLevelDone,
     SDifficultyTitle, SSound, SMusicVolume, SSoundVolume,
     SDiffNormal, SDiffHard, SDiffWild, SDiffHintLive,
     SCreditsTitle, SCreditsDone, SQuitTitle, SYes, SNo, SLogoCaption,
