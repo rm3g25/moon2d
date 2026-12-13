@@ -18,8 +18,15 @@ lunar base give birth to fast-travel technology, thanks to which the
 heroes of "Dark Planet" will later reach the planets of the nearest star
 and end up on the Dark Planet itself.
 
-Timeline: Moon 2D → (years of TEK's transit program) →
-"Dark Planet 1999".
+Moon 2D is a spin-off, not the main line of the universe: the story of
+how people got a way to travel to the neighboring stars. The way was made
+on the Moon - and the border between the worlds was torn by accident in
+the making. Selene and its fauna do not appear in the other parts of the
+universe. What it shares with "Dark Planet": the hero is an elemental,
+and TEK is the same TEK.
+
+Timeline: Moon 2D, levels 1-10 → (months) → level 11 → (years of TEK's
+transit program) → "Dark Planet 1999".
 
 ## 2. The TEK corporation
 
@@ -31,6 +38,15 @@ saved; who survives in the process is a secondary question.
 The TEK lunar research base sits on the **far side of the Moon**. Its
 profile: terraforming the Moon (the oxygen plant, atmospheric
 facilities), ore mining, and — the crown secret — Project TRANSIT.
+
+The model is the company from Aliens: it sends people to die lightly, to
+gain more power. It funds the research on the Moon. Everyone puts up
+with TEK, the Order of Elementals included.
+
+In Moon 2D the question "is TEK a villain" does not matter: here it
+attacks the hero without meaning to, by protocol. In the later games of
+the universe the question is put to the player as a choice: put up with
+it and live in peace - or fight it, at a cost to yourself.
 
 TEK's signature style: the protocol is sacred. Quarantine, TEK-R1
 security robots, orbital automation — everything runs by the book even
@@ -107,6 +123,34 @@ base has gone silent and to bring a transmitter back online so the
 research data can be relayed to Earth. The shuttle crew calls him simply
 "Master". This is why one man survives where the entire base fell.
 
+### The stones and the price
+
+The hero transforms by means of stones.
+
+- **Ice.** His own element is H2O in the form of ice. He came with it.
+- **The moon stone.** To his own surprise the hero finds he can use the
+  power of the moon stone. The mechanic is `mechanics/arena-3/` (the
+  tunnels, the charge, the "eclipse" rite, the moon form).
+- **The stone of Selene.** Then the power of Selene as well. He takes it
+  himself, on Selene. It is a mistake, but most likely there was no
+  choice. Strictly, the hero needs no particular stone: he is an
+  elemental and can take matter straight from his surroundings. What
+  this looks like on Selene is not decided; levels 7-9 will show.
+
+What the power of Selene gives: command of low-level beings such as the
+gravels, and the means to get past the terrible monsters of that side -
+to get out and save the situation. The price: the stone collects its
+debt many times over - in **sanity**.
+
+### Motive and fate
+
+The hero understands what TEK is. But it is vital to him to save the
+research that cost the life of everyone on the Moon. Perhaps he thought
+the people could still be saved. He sends the signal - and becomes an
+alien from Selene himself. He dies on the Moon (level 11).
+
+### The shuttle
+
 The shuttle scientists stay at the spaceport with the ship. Possible
 story use: radio voices in the level texts. The second story vehicle is
 the logs of the dead base personnel (System Shock style): a game with no
@@ -136,6 +180,14 @@ stay off-screen.
   them onto his body into a suit — the **henshin**.
 - The henshin bonus in Moon 2D is exactly this, but the game presents it
   simply as a bonus, with no explanation.
+- **The council and TEK.** The council knows everything about TEK and
+  will do nothing - for as long as what lies on the surface can go
+  unnoticed. The parallel is the Jedi: they came to a bad end too, for
+  all their wisdom.
+- **The second elemental** (level 11) is the protagonist of "Dark Planet
+  1999". He is more powerful than the hero of Moon 2D. A joker by
+  nature. His pattern is the rescuer: he wants to save what can no
+  longer be saved.
 
 ## 8. Monsters
 
@@ -171,15 +223,25 @@ documents and of `DupletWeapon` is "Double Tap" in the English game and
 | the bunker | бункер | the Ram's third head | `Game.Ram`, `rhBunker` |
 | TEK-Q6, the Cordon | TEK-Q6, Кордон | TEK's orbital machine holding the quarantine; flies over screen 9 of level 1 | the craft `cordon` in `bin/level1.json`, art `cordon.mset` |
 
-The final monster (level 10): a **warden from Selene**, who came not by
+The boss of level 10: a **warden from Selene**, who came not by
 accident — it wants to close the Rift from its own side. The hero is,
 in essence, fighting it for the right to keep the door ajar. Morally
 ambiguous; it hints that in "Dark Planet" humanity is walking through
 someone else's house.
 
-## 9. Level layout (10)
+The warden is a very strong and mighty defender; it will not stop to
+find out what happened. Most likely it is wise rather than a blind
+immune response: it defends the life of Selene. (The immune response of
+this story is TEK's machinery on the Moon.) It has to be killed; the
+player will most likely feel no remorse on this level.
 
-Dramatic arc: downward → through the mirror → surfacing at the antenna.
+The last boss of the game (level 11): **the hero himself** - the one the
+player took through ten levels. See section 10.
+
+## 9. Level layout (11)
+
+Dramatic arc: downward → through the mirror → surfacing at the antenna →
+an epilogue through another's eyes.
 
 1. **Spaceport** — the base's transport hub. (done)
 2. **Tunnels** — service tunnels, the oxygen plant, Section A.
@@ -206,8 +268,12 @@ Dramatic arc: downward → through the mirror → surfacing at the antenna.
    realized its house has been broken into. A chase; dimension-shift.
 10. **Transmitter complex** — the exit node leads straight here
     (crumpled sheets: three kilometers there — hundreds here). The
-    densest security, the warden that followed him through. The final
-    battle, the data and the all-clear code sent to Earth, credits.
+    densest security, the warden that followed him through. The fight
+    with the warden, the data and the all-clear code sent to Earth.
+11. **Spaceport, to the left** — the epilogue, months later. The player
+    controls the second elemental. He lands at the same place as level 1
+    but goes left, not right. There he meets the hero of the first ten
+    levels. The last fight, credits.
 
 ## 10. Finale and the setup
 
@@ -221,12 +287,36 @@ later this program leads people to the nearest star — to the events of
 TEK's press release will rewrite the hero's trek as "a planned
 controlled-crossing experiment". Naturally.
 
+### Epilogue: level 11
+
+Months pass. The mission is done, the company is pleased. The Order is
+not.
+
+The hero of Moon 2D has been on the Moon all this time: he moves through
+the lunar city like a shadow and may be anywhere. The second elemental
+senses where he is. Perhaps he decides to fly on his own.
+
+The second elemental does not say a word in the whole level. He is a
+joker, but here he stands in a tragedy with a heap of corpses, and he is
+about to kill what is most likely a friend.
+
+The hero turns into a strong monster - this is the last fight of the
+game. At the end he recognizes the second. He does not die as other
+bosses do: no explosion, no flying to pieces. A possible look (not
+final): on taking the fatal bullet he goes down on his knees, says
+"forgive me", and evaporates. The second does not answer.
+
+Here are the death of the hero of Moon 2D and the emotional wound of the
+hero of "Dark Planet".
+
 ## 11. Disclosure: what the player sees and what stays hidden
 
 **The player learns:** the TEK base has gone silent; the hero is a master
 of the Order of Elementals, sent by TEK; the scientists opened a Rift into a parallel world and died;
 the robots are on quarantine; the road to the transmitter runs through
-Selene; the resonator; the signal is sent.
+Selene; the resonator; the signal is sent; months later a second
+elemental lands on the Moon, and the last opponent of the game is the
+hero of the first ten levels.
 
 **The player does NOT learn:** what the Order is, the council,
 the trance state, the space of variants, the nature of the henshin, why
@@ -240,3 +330,53 @@ to other games of the universe.
 - People: names of scientists for the logs; the hero's name (whether he
   needs one at all).
 - The exact look of the dimension-shift on levels 9–10.
+- The power of Selene: an object or the matter of the surroundings, and
+  on which level (7-9) the hero takes it.
+- The forms: `plans/hero-forms.md` records "five forms besides the ice
+  one"; three are named (ice, moon, Selene). Which are the rest - or is
+  the number out of date.
+- Section 7 says every elemental has his own element. The hero uses
+  others. An exception, a ban, or has nobody simply tried?
+- Why the Order is displeased though the mission is done.
+- Who sends the second elemental: the council, TEK, or he flies on his
+  own.
+- The shuttle scientists by level 11 - off-screen, not decided.
+- How, and from which level on, the player sees the loss of sanity.
+- What of the hero's fate and the nature of the stones the player is
+  told in words and what he only sees (to complete section 11).
+- The last scene: the exact look of the death, and the language of
+  "forgive me" in the Russian game.
+
+## 13. Sketches (not canon)
+
+Ideas from outside, not confirmed by the author. They are not a source
+of truth; an idea that is taken moves to its own section, one that is
+dropped is struck out.
+
+- The hero saves not the data but the meaning: so that the deaths on the
+  Moon are paid for once, and not repeated with the next shift.
+- Sending the signal is the one time he acts unlike the council.
+- In place of his sanity comes the will of Selene: he becomes the next
+  warden. Each is right on his own side of the membrane.
+- Three defenders, and none of them talks: TEK's machines (protocol
+  without a mind), the warden (a mind without parley), the council
+  (wisdom without action).
+- Level 10 does not moralize: the player kills the warden as any boss.
+  The question comes afterwards, on level 11.
+- Why by the spaceport: (1) there is a node there, and the second senses
+  the thinned membrane as the council sensed the Rift; (2) the spaceport
+  is the only way off the Moon, and he is drawn to the ship; (3) it is
+  where he was last himself. Together: the second believes (3) and finds
+  (2).
+- The loss of sanity through the texts, with no gauge: the monsters'
+  names on the screen change, the radio voices fall apart into noise,
+  the logs of Selene become readable.
+- The last boss fights with the player's own arsenal: the ice, the moon
+  orb launcher, the gravels.
+- The evaporation as a henshin run backwards: the matter drawn out of
+  the walls and the floors goes back into them. The debt is returned.
+- "Forgive me" has no addressee, and stands as a line where a monster's
+  death text stands.
+- The player fires the last bullet himself; no cutscene.
+- The second elemental gets one mark of character before level 11
+  (without words: in this game he is silent).
