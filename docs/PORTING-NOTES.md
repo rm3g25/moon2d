@@ -1,6 +1,13 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-06: **3.0.143 - the campaign**: the levels cut into
+Status at 2026-12-17: **3.0.145 - the moon orbs past the stone**: the
+dark orb down to an ice orb's size, the aura and the rain of moon orbs
+from the stone on, the explosion bonus flown as moon orbs, the orbs
+wounding the Ram's heads and its hot parts aloft, the shells and bombs
+stopped by them, the Ram's wounds capped at a tenth a second; next - the
+aura against the Ram's big hits, the rest of stage 4 of `orbs.md` ("The
+moon orbs past the stone"). Before it, 3.0.144 - the bonus level
+(`bonus-level.md`). Before it, 3.0.143 - the campaign: the levels cut into
 zones, one save slot in settings.json, Saves and New campaign in the
 menu, the list of the zones reached with the snapshots the game takes of
 them (`campaign.md`). Before it, 3.0.142 - the volume of the music and of the

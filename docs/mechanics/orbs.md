@@ -534,6 +534,154 @@ y = -10 + 5 * t; рождение = волна * 4 + до 9 случайных �
 - Бочки: сейчас орбы их не трогают; если дождю не хватает зрелища,
   разрешить ему одному.
 
+## The moon orbs past the stone (3.0.145 on)
+Opened 2026-12-17, the polish of 3.0: the moon orbs were too big and
+ugly; past the moon stone the aura and the rain are to be of moon orbs;
+the aura is to shield in every part of the Ram's fight; the rain and the
+explosion are to wound the Ram.
+
+### Decided
+- **Size**: a dark orb is as big to the eye as a light orb - the halo 11
+  across, its thick part 6.5, the white rim 3.8, the black body 2.9 (was
+  15, 10, 9.2, 7.6: two units bigger, decided 2026-10-22 and found too
+  big 2026-11-06). A point glow is seen over about half its size and a
+  disc over all of it: matched by the numbers alone (11, 7.4, 6.8, 5.6,
+  the first build of 3.0.145) the dark orb still read twice the light one
+  live. Every moon orb comes down with it - the feed, the rite of the
+  eclipse, the moon form coming off; the orb launcher's shot to a rim of
+  5.4 (`ShotSize` 1.42, was 7.2), the grip of the throw to a rim of 3
+  (`GripSize` 0.8, was 5.1 - at 0.55 the disc is a speck). The look stays; if it still reads badly live,
+  the variants in reserve: a soft rim of light in place of the hard white
+  disc, a smaller black core, a faint violet glint that makes it a sphere.
+- **The element follows the stone**, not the form: from the moment the
+  moon stone is taken the aura and the rain are dark orbs, the hero's own
+  element (`THeroOrbs.Lunar` - its charge in the gauge or on its way).
+  A ring of ice alive at that moment turns dark at once - the stone takes
+  the ice. A death that gives the stone back to the field gives back the
+  ice. The numbers stay the ice's: what the moon adds is that it touches
+  TEK.
+- **The explosion**: the fan of 2008 flies past the stone as moon orbs
+  (`blOrb`). Its geometry stays verbatim; the look is a named departure.
+  The rule of the orb launcher does the rest: aloft an orb sinks into the
+  hot magnet or the hot nozzles and takes a life of the hull, and sparks
+  off the cold hull; on the road it meets the heads as a bullet does.
+- **The rain against the Ram**: a moon drop passes matter.
+  On the road a drop that meets a head's target - the hunter's eye and
+  top, the sweeper's barrel pack, the bunker's top (a vertical drop is
+  always steep enough) - takes a life; no ceiling (by estimate 20-30% of
+  a head a rain; checked live); the stone's charge rises with it as with a
+  bullet's wound (`FStoneTank`). The honeycomb lets drops through
+  silently. Aloft a drop sinks only into the hot magnet or nozzles, down
+  through the cold hull as through a roof. On its way it pops the bombs
+  and the shrapnel.
+- **The aura against what is small**: bullets and
+  shrapnel as now, an orb apiece. A bunker's shell or a bomb aloft that
+  meets an orb bursts on the ring - the explosion, the sound, the jolt -
+  but harms nobody and knocks no pad off; a third of the ring nearest the
+  burst goes to dust, and every drop of the rain about it. Decided over
+  two live runs: a shell quietly eaten for 3 orbs was too weak a show; a
+  fifth of the ring, and a rain that lost only the drop that stopped the
+  shell, still too little to feel.
+- **The aura against what is big** (not built yet): a touch of the hull
+  (the press, the retreat, the throw over the hull, the hunt), the sweep
+  of the charge or the dive, the jets' fire, the magnet's press, a loose
+  wheel: the ring pays 20 orbs off the side of the hit in place of a life;
+  the shove stays, without the wound. With fewer than 20 left the ring
+  breaks and the hit goes through.
+- **Barges**: a thrown barge, or a knocked one falling, that meets the
+  aura shatters on it as under the Ram's charge - the smash, the blast and
+  its shrapnel, which what is left of the ring pops - for a third of the
+  ring (20 of a cast), while it holds 20 orbs at least; with fewer the
+  barge goes through. The deck under the hero's feet is not met: knocked,
+  it carries him down, the ring with him.
+- **The border**: `Game.HeroOrbs` keeps not knowing the Ram. `TOrbTargets`
+  gets one more probe, a solid thing at a point (missed / spent / spent
+  and wounded), and `THeroOrbs` an `Absorb(cost, from)` for the big hits;
+  `Game.Moon` answers both.
+
+### Stages
+1. The size, the element past the stone, the explosion (3.0.145) - built.
+2. The rain against the Ram (3.0.145) - built.
+3. The aura against shells and bombs (3.0.145) - built. There is no
+   napalm in the game: the chase dropped it.
+4. The barges (3.0.145) - built. The aura against the big hits (the
+   hull's touch, the charge, the dive, the jets' fire, the magnet's
+   press, a loose wheel) - not built yet.
+
+### Stage 1 as built (3.0.145)
+- `Orbs.Flock`: the `Dark*` sizes above; `TOrbFlock.Tint`, read as the
+  flock draws.
+- `Orbs.Shots`: `ShotSize` 1.42; `Orbs.Grip`: `GripSize` 0.8.
+- `Game.HeroOrbs`: `Lunar`; `FollowElement` sets the tint on the aura's
+  and the rain's flocks, first in `Tick` and before `CastAura` and
+  `PourRain` call.
+- `Bullets`: `SpawnFan` takes the look of its bullets, `blPlain` by
+  default; `Game.Moon` (`ActivateQueuedBonus`) asks `blOrb` of the
+  explosion past the stone. `Orbs.Shots` gives every one of its 264
+  bullets an orb, as it does the launcher's.
+- Tests: `THeroOrbsTests` +4 (no charge, no moon; lunar at once, the
+  charge on its way; a death that takes the stone back takes the moon; a
+  new level too). The size and the look: left to the live run.
+- The first build matched the dark orb to the light one by the numbers
+  (11, 7.4, 6.8, 5.6) and read twice its size live; rebuilt to the eye
+  (11, 6.5, 3.8, 2.9) in the same version.
+
+### Stages 2 and 3 as built (3.0.145)
+Built in the same version after the live run of stage 1: the aura let
+the bunker's shells through, and nothing showed the rain wounding a head.
+- **An orb's way** (`Orbs.Flock`): `TOrb.LastX`, `LastY` - where it stood
+  as the flock's tick began; a solid is met along the stretch from there
+  to where it is, as a bullet's is along its tick.
+- **The solid probe** (`Game.HeroOrbs`): `TOrbTargets.Solid`
+  (`TSolidProbe`, may be unset) - something of the game's own meets the
+  orb's way: the orb is spent; asked after `PopBullet`, before
+  `MonsterAt`, of every flock that strikes - the aura, the rite, the moon
+  form coming off, the rain. The unit still does not know the Ram.
+- **The Ram's answer** (`Game.Moon`, `OrbStruckRam`): the hunter's eye and
+  top, the sweeper's barrels, the bunker's top - through the strikes the
+  bullets use, so the life, the head's flash and its row of lives are the
+  same; the stone's charge rises as with a bullet; `orbhit.wav` for a
+  life. A plate under the sweeper or the bunker's honeycomb takes the orb
+  into its light and costs nothing - the rule of where to hit stays the
+  same for an orb as for a bullet (a rain drop falls, so a plate never
+  takes it and the bunker's top always does). Aloft the hot magnet or
+  nozzles take a life of the hull (`WoundHull`); the hull's honeycomb, the
+  cold hull and the wheels let the orb through. A still orb is met as one
+  coming down a unit.
+- **The shells** (`Game.Shells`, `StopAt`; `Game.Moon`,
+  `PopEnemyBullet`, `BurstStoppedShells`; `Game.HeroOrbs`, `BreakAura`):
+  after the enemy bullets an orb stops a shell of the bunker or a bomb
+  aloft within `OrbReach` + `ShellRadius` on either axis, where it is.
+  After the strike it bursts there - `Detonate` with no live shards, the
+  bottle's sound, the jolt of a burst, no `TBlast` - and the ring loses
+  `AuraShellShare` (0.2) of its armed orbs, one at least, the nearest to
+  the burst and none past `AuraBurstReach` (32: a fifth of the ring's
+  length lies within some 20 units of its middle). A rain drop stops a
+  shell too: the burst comes, and the ring loses only what is in reach.
+  The first build had a shell take 3 orbs and vanish with no burst: too
+  weak a show live.
+- **The shells, retuned, and the barges** (after the next live run): a
+  stopped shell blasts the orbs (`THeroOrbs.Blast`): a third of the ring
+  (`AuraShellShare`), nearest, within `AuraBurstReach` 48, and every drop
+  of the rain there. A thrown barge (`ResolveThrownBarge`) whose way comes
+  within `ThrownBargeRingReach` 44 of the hero's middle while the ring
+  holds `AuraHoldsLeast` 20 shatters there - `BreakThrownBarge(False)`,
+  shrapnel where it broke, the blast at `RingToward` it with
+  `AuraBargeShare` a third in `AuraBargeReach` 40 - wounding nobody; a
+  knocked small barge whose body meets `RingBox`
+  (`ShatterKnockedOnTheAura`, after `SmashUnderTheHull`) is smashed the
+  same, along its own way (`SmashFlockBarge` takes the speed now). The
+  oval's half sizes are public in `Orbs.Aura` (`AuraRadiusX`,
+  `AuraRadiusY`).
+- Tests: `TOrbFlockTests` +3 (the way runs from where the tick found the
+  orb, born there for a new one; a leap has none; a door carries its
+  start), `THeroOrbsTests` +5 (a solid takes the orb before a monster; a
+  bullet before a solid; a blast takes its share of the ring near it; one
+  out of reach takes nothing; a blast takes the rain in reach), `TBunkerShellTests` +3 (an orb stops it
+  where it is, and it neither bursts on a deck nor lands after; one out
+  of reach stops nothing; rolling it is stopped too). How it looks and sounds, and
+  how much of a head a rain takes: left to the live run.
+
 ## Журнал
 
 ### Сессия: аура из орбов, этап 3, 3.0.31 (2026-10-06)

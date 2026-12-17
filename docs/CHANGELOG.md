@@ -7,6 +7,33 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-17: **3.0.145 - the moon orbs past the stone.** A dark orb is
+as big as an ice orb to the eye now (the halo 11, the rim 3.8, the black
+body 2.9; the rim was 9.2), the orb launcher's shot a rim of 5.4 (was
+7.2), the orbs of the throw 3 (was 5.1). From the
+moment the moon stone is taken the aura and the rain are the moon's dark
+orbs - a ring of ice alive then turns dark at once, a death that gives the
+stone back gives the ice back (`THeroOrbs.Lunar`). The explosion bonus
+flies its fan of 2008 as moon orbs past the stone, so aloft it wounds the
+Ram where the orb launcher does - the hot magnet and nozzles. The orbs
+strike the Ram: a drop of the rain or an orb of the aura takes a life of
+the head it meets where a bullet would (the hunter's eye and top, the
+sweeper's barrels, the bunker's top) and, aloft, of the hull through the
+hot magnet and nozzles; the rest of the machine lets a dark orb through.
+A shell of the bunker or a bomb aloft that meets the orbs bursts on the
+ring, harming nobody and knocking no pad off, and a third of the ring
+nearest the burst goes to dust, with every drop of the rain about it; a
+barge thrown at the hero, or knocked and falling, shatters on a ring of
+20 orbs or more into shrapnel and takes a third of it (`orbs.md`, "The moon orbs past the
+stone"). The Ram loses no more than a tenth of a head's lives, or of the
+hull's, in any second - the cap of the disc boss: the explosion's fan
+took too much at once (`arena-3/ram.md`, "The cap on its wounds"). Fixed: after the game was
+played to its end, a new run or a save brought the orb launcher in
+before the Ram and set the air fight going under its first head - a
+clear of the Ram left its flight hanging (`arena-3/evolution.md`). Tests:
+`Tests.Game.Ram` (+1), `Tests.Game.HullLives` (+1), `Tests.Game.HeroOrbs` (+9), `Tests.Orbs.Flock` (+3), `Tests.Game.Shells`
+(+3).
+
 2026-12-10: **3.0.144 - the bonus level.** Once the game has been played to
 its end (`campaign`: `complete` in settings.json, kept through any new
 campaign) the main menu offers a bonus level: `bonuslevel.json`, a level

@@ -3086,8 +3086,10 @@ Projectiles + the one 2008 particle-hack spawner that is left.
 - **`TBurst`** - owns a bullet list, its sprite set and its cache ('bullet' =
   hero, 'bull' = monsters; flight frame + destruction frames 2..8).
   `NewBullet`, `Clear` (screen transitions wipe bullets), `Update`, `Draw`.
-  The spawner, verbatim 2008: `SpawnFan(centerX, centerY, shape)` (boss
-  rage wave / boss victory double fan / the explosion bonus). The
+  The spawner, verbatim 2008: `SpawnFan(centerX, centerY, shape, look)`
+  (boss rage wave / boss victory double fan / the explosion bonus); every
+  bullet of the fan of `look`, `blPlain` by default (3.0.145: the
+  explosion bonus flies `blOrb` past the moon stone). The
   henshin's own are gone since 3.0.49 - the converging rings
   (`SpawnConvergingRing`) and its two fans (`FinishFan`, `ShatterFan`):
   the ceremony is a rite of orbs now (`Orbs.Rite`; the record of what
@@ -5041,10 +5043,12 @@ settled in `Game.HeroOrbs` (`Strike`), what that costs by the game
   orb), `Glow` and (3.0.70) `Dark` - the body is drawn over the world, not
   added: a black hole. `IceOrbTint` - the hero's element on levels 1-2;
   `MoonOrbTint` (3.0.70, dark, the colors of the moon burst) - the stone's
-  charge, and the moon form's to come. A dark orb (`DrawDarkBody`) is two
-  units bigger: the halo 15 across, its thick part 10, a white rim 9.2
-  (`DiscGlow`) and the black body 7.6 (`DiscShade`) drawn last; its
-  implosion flashes in the glow color.
+  charge, and the moon form's to come. A dark orb (`DrawDarkBody`) is a
+  light orb's size to the eye (3.0.145; two units bigger before it): the
+  halo 11 across, its thick part 6.5, a white rim 3.8 (`DiscGlow`) and
+  the black body 2.9 (`DiscShade`) drawn last - the point glow is seen
+  over about half its size, the disc over all of it; its implosion
+  flashes in the glow color.
 - **`TOrbState`** = (`osAlive`, `osImploding`, `osGone`).
 - **`TOrbLayer`** = (`olBehind`, `olInFront`) (3.0.49) - the two passes of
   a flock's drawing about the hero.
@@ -5064,7 +5068,10 @@ settled in `Game.HeroOrbs` (`Strike`), what that costs by the game
   which is no flight. `Armed` (True from birth, written by the owner):
   an orb not armed strikes nothing - the game passes it by; one still on
   its way out of matter. An owner declares a descendant with fields of
-  its own and casts to it in one place.
+  its own and casts to it in one place. `LastX`, `LastY` (3.0.145) -
+  where it stood as the flock's tick began: born there for a new orb, the
+  same as `X`, `Y` after `Arrive`, carried by `Shift` as the orb is; its
+  way of the tick, the stretch a solid is met along (`Game.HeroOrbs`).
 - **`TOrbFlock`** - owns the orbs in the order their owner gave them
   (`Orbs`), the dust and the marks (a `TParticleSwarm` each) and a
   `TXorShift` of its own.
@@ -5090,6 +5097,8 @@ settled in `Game.HeroOrbs` (`Strike`), what that costs by the game
   alpha)` - both layers in one call, the one behind and then the one in
   front: for an owner whose orbs have no depth (the aura, the rain), in
   the order it always had - the marks, the orbs, the dust. `Clear`.
+  `Tint` (3.0.145, read and written) - read as the flock draws, so a new
+  element shows on every orb, the dust and the marks at once.
 - The sizes and the lights are constants at the top of `implementation`
   (`HaloAcross`, `BodyAcross`, `CoreAcross`, the breath, the implosion,
   the dust, the mark).
@@ -5545,8 +5554,11 @@ The look of the orb launcher's shots. **`TOrbShots`** owns a flock of
   to dust before the flock's tick drops it; a `blOrb` bullet in flight
   with no orb gets one; every orb goes where its bullet's picture is (a
   sprite over the point). `Clear`, `Draw`, `Flock`. None armed.
-- 3.0.117: `ShotSize` 0.78 (`implementation`) - every orb a shot that
-  size of a rite's orb: its white rim 7.2 units across.
+- 3.0.117: `ShotSize` (`implementation`) - every orb a shot that size of
+  a rite's orb: its white rim 7.2 units across with 0.78; since 3.0.145,
+  the dark orb down to a light orb's size, 1.42 - a rim of 5.4. The grip
+  of the throw (`Orbs.Grip`, `GripSize`) went from 0.55 to 0.8 with it, a
+  rim of 3.
 - Tests: `Tests.Orbs.Shots`.
 
 ### `Game/Game.Shroud.pas` (~980 lines)
@@ -6089,7 +6101,9 @@ monster. The game carries out the cue.
   seconds and `SilenceBeatTicks` 16, then the drive from `EnterFromX`
   (40 beyond the right edge) already at `EnterSpeed` 2.8 to the stop;
   False after that: placed at the stop, `rpBreathing`. `Clear` (a door, a
-  death), `Reset` (a new level: the entrance not seen). `Tick` - the
+  death; 3.0.145: the flight down too, `FTakeoff.Stop` - the game reads
+  `Flight.Aloft` to bring the orb launcher in), `Reset` (a new level: the
+  entrance not seen). `Tick` - the
   phase, the sway, the lamps, the eye, the lens, the shield. The drive (`TickDrive`): up to
   speed and down by `Brake` 0.2 a tick, the brake beginning where the way
   left is what the speed needs to die out, never below `CreepSpeed`, the
@@ -6324,7 +6338,13 @@ monster. The game carries out the cue.
   15 by 18 about **`BunkerMiddle`**, `OpenAbove` the top) - guarded.
   **`HatchPoint`**, **`ColumnHolds(body)`** (`ColumnHalfWidth` 6,
   `ColumnHeight` 80, while venting), **`Hatch`**, **`WoundThird`** (the
-  debug key). `KillHead` of the bunker: the hunter's blast. `HeadShapes`
+  debug key). 3.0.145: **`CapDamage(share, ticks)`** - every head armed
+  after it gets a `TDamageWindow` (`Monsters.Damage`, the disc boss's) of
+  `share` of its own full lives over `ticks` (`CapHead`, `FHeadWindow`,
+  advanced in `Tick`); a blow over the cap still meets the head - True,
+  the bullet stopped, the orb taken - but takes nothing and gives no
+  flash (`HeadTakesBlow`). **`Landed`** - the last strike on a head took
+  something of it; the game raises the stone's charge only then. `KillHead` of the bunker: the hunter's blast. `HeadShapes`
   of the bunker - mirrored from its right-facing art. `TRamArt`:
   `bunker`, `bunkerLid`. `TRamPainter`: the bunker in `DrawHead`
   (mirrored facing left) with **`DrawLid`**; **`DrawTop`** - the pale band
@@ -7217,6 +7237,10 @@ the hero it touches. Knows neither the pads, the hero nor the bunker.
   pad is let in first); else the road `RoadAhead` 64 ahead of him, never
   past the right edge. `DeckMiddle`. **`Strikes`** asks the shells in the
   air too: caught in flight, one is spent on the body.
+- 3.0.145: **`StopAt(x, y, reach, out at)`** - the hero's orb at a point
+  within `reach` + `ShellRadius` of a shell in the air or rolling, on
+  either axis: the first such shell is stopped where it is, `ssNone`, and
+  bursts on no deck - the game bursts it at `at`.
 - 3.0.97: **`AheadShellMark(decks, feet, roadY)`** - the second shell of
   the hunt: the middle of the nearest deck whose left edge is right of
   his feet along his row (`UnderFeetSlop`), never past the right edge;
@@ -7322,7 +7346,10 @@ since 3.0.127, 150 before, times the grade's share), **`Resume(lives)`**
 (3.0.127: armed, the lives within none and the full - point C), `Clear`, `Tick` (True on the ticks the
 terminal's key is heard: every `HullBarKeyCells` 3 of the `HullBarCells`
 30 lit over `HullBarBootTicks` 30, after the drop of `HullBarDropTicks`
-16), `Wound` (a life; False when not armed or none left), `Bar(alpha)` -
+16), `Wound` (a life; False when not armed, none left or, 3.0.145, over
+the cap), `CapDamage(share, ticks)` (3.0.145: from the next `Arm` a
+`TDamageWindow` of `share` of the full lives over `ticks`, advanced in
+`Tick`; an orb over it is thrown off as by a cold hull), `Bar(alpha)` -
 **`THullBar`** (`Shown`, `Drop`, `Lit`, `Share`, `HitTicks`); `Armed`,
 `Lives`, `FullLives`. `HullBarHitTicks` 8.
 - Tests: `Tests.Game.HullLives`.
@@ -7802,7 +7829,10 @@ the hero wears is not here: that is `THero.HeroForm` (`hfNormal`,
   `Matter` (`TMatterProbe`). **`TOrbTargets`** (record) - `PopBullet`
   (`TBulletPop`: bursts the enemy bullet within `OrbReach` of a point,
   True if there was one), `MonsterAt` (`TMonsterProbe`: the dangerous
-  monster whose body holds a point, nil when none does), `Wound`
+  monster whose body holds a point, nil when none does), `Solid`
+  (3.0.145, `TSolidProbe`, may be unset: something of the game's own
+  meets the orb's way of the tick - True, the orb is spent; asked after
+  `PopBullet`, before `MonsterAt`), `Wound`
   (`TOrbWound`: a life off, a kill rewarded).
 - **`THeroOrbs`** - made once with the game (`CreateOrbs`), freed with
   it; owns `FAura` (`TAura` of `IceOrbTint`), `FRite` (`TOrbRite` of
@@ -7811,6 +7841,13 @@ the hero wears is not here: that is `THero.HeroForm` (`hfNormal`,
   (none loses more than a life a burst), `FRain` (`TOrbRain` of
   `IceOrbTint`), `FFeed` (`TOrbFeed` of `MoonOrbTint`), `FEnergy`
   (0..`FullEnergy` of `Hud.Energy`) and `FEnergyAtEntry`.
+  - The element (3.0.145): `Lunar` - the moon stone is taken, `FEnergy` +
+    `FFeed.Pending` above zero; every rewind of the charge rewinds it, so
+    a death that gives the stone back to the field gives back the ice.
+    `FollowElement` (private) sets `IceOrbTint` or `MoonOrbTint` on the
+    aura's and the rain's flocks - first in `Tick`, and in `CastAura` and
+    `PourRain` before they call: a ring alive at the stone turns dark at
+    once.
   - The rewinds - the game only says which: `BeginLevel(pattern)` (every
     flock cleared, the charge and its entry zeroed, the level's pattern
     taken); `Rewind` (every flock cleared, the charge back to its entry);
@@ -7841,7 +7878,16 @@ the hero wears is not here: that is `THero.HeroForm` (`hfNormal`,
     a monster wounded once a burst - behind walls too, and off the
     screen). `TakesAt(fromX, toX, y)` (3.0.57) - the first armed orb of the
     aura, the rite or the rain within `OrbReach` of the stretch is spent on
-    what flies there: a cannon's round, a live shard. `Holding` /
+    what flies there: a cannon's round, a live shard. `Blast(at, share,
+    reach)` (3.0.145) - a blast among the orbs: `share` of the ring's armed
+    orbs, one at least, the nearest to `at` and none past `reach`, spent
+    to dust - the ring closes up as after any loss - and every drop of the
+    rain within `reach`; called after `Strike`, never inside it.
+    `AuraOrbs` - the armed orbs of the ring; `RainDrops` - the drops still
+    falling; `RingBox` - the box of the ring's oval about the hero's
+    middle (`AuraRadiusX` 28, `AuraRadiusY` 35, public in `Orbs.Aura`
+    since 3.0.145); `RingToward(point)` - the oval's point on the way from
+    his middle to `point`. `Holding` /
     `Inhaling` - the burst's inhale: the world stands, the hero is a bare
     figure. `Charge(amount)` (3.0.85) - the charge rises in the gauge
     with no orb, held to full with the feed's `Pending` counted; nothing
@@ -8253,7 +8299,30 @@ so a unit (and later a test) can reach it. `interface` holds
     function - and the targets, the combat's half: `PopEnemyBullet` (an
     enemy bullet in flight within `OrbReach` of the point on both axes,
     `EnemyBulletNear` - a bullet's point is at its Y - `SpriteSize` -
-    bursts), `DangerousMonsterAt` (a living dangerous monster of the
+    bursts; else, 3.0.145, a shell of the bunker or a bomb aloft is
+    stopped by it, `FShells.StopAt`, the place kept in `FStoppedShells`),
+    `BurstStoppedShells` (3.0.145, right after `FOrbs.Strike`: each
+    stopped shell bursts there - the explosion, the sound and the jolt of
+    a burst, no `TBlast` and no pad knocked - and blasts the orbs,
+    `FOrbs.Blast(at, AuraShellShare 1/3, AuraBurstReach 48)`);
+    `ResolveThrownBarge` (3.0.145: while the ring holds `AuraHoldsLeast`
+    20 orbs, a thrown barge whose way comes within
+    `ThrownBargeRingReach` 44 of the hero's middle shatters on it -
+    `BreakThrownBarge(False)`, no rock of the main barge, `SprayShrapnel`
+    where it broke, `FOrbs.Blast` at `RingToward` it, a third of the ring
+    in `AuraBargeReach` 40 - and wounds nobody), `ShatterKnockedOnTheAura`
+    (3.0.145, after `SmashUnderTheHull`: a knocked small barge, not the
+    deck under his feet, whose body meets `RingBox` while the ring holds
+    is smashed along its own way, `SmashFlockBarge(i, speed)`, into
+    shrapnel, the ring blasted the same),
+    `OrbStruckRam` (3.0.145, the `Solid` probe: the orb's way of the tick,
+    from `LastX`, `LastY`, against the hunter (`StrikeHunter`), the
+    sweeper's barrels and the bunker (`StrikeBarrels`, `StrikeBunker`: a
+    plate or the honeycomb takes the orb into its light, no life; a life
+    raises the stone's charge as a bullet's does) and, aloft, the magnet
+    and the nozzles while they are hot (`WoundHull`); the hull's
+    honeycomb, the cold hull and the wheels let it through; a still orb is
+    met as one coming down a unit), `DangerousMonsterAt` (a living dangerous monster of the
     hero's screen whose `HitBox` holds the point - the box `ArmorStrike`
     takes too - by `BoxHolds`), `WoundByOrb` (`TakeDamage(0, 1, ...)`,
     `RewardMonsterKill` on its death; not through `SpendBullet` - armor
