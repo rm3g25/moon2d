@@ -5,6 +5,12 @@
   orbs that carry it into the gauge. Which form the hero wears is his own
   (THero.HeroForm).
 
+  The aura and the rain are of the hero's element: ice, until the moon
+  stone is taken - from then on the moon's dark orbs, a ring already cast
+  turning dark at once. The stone's charge is the sign of the stone, the
+  orbs still carrying it into the gauge counted: a death that gives the
+  stone back to the field takes the moon with it.
+
   It does not know the game. It asks about the hero through probes, and
   what an orb strikes is settled by the targets the game hands in: the
   unit decides when an orb or a ray strikes, the game what stands there
@@ -41,6 +47,10 @@ type
   TMonsterProbe = reference to function(AX, AY: Single): TMonster;
   // The monster loses a life; a kill is rewarded
   TOrbWound = reference to procedure(const AMonster: TMonster);
+  // Something of the game's own, neither a bullet nor a monster, meets an
+  // orb's way of this tick, from AFrom to ATo: True, the orb is spent on
+  // it - what that costs is the game's
+  TSolidProbe = reference to function(const AFrom, ATo: TSdlFPoint): Boolean;
 
   // What the orbs ask about the hero
   TOrbProbes = record
@@ -50,9 +60,10 @@ type
     Matter: TMatterProbe;
   end;
 
-  // What an orb strikes
+  // What an orb strikes. Solid may be left unset: nothing of the kind.
   TOrbTargets = record
     PopBullet: TBulletPop;
+    Solid: TSolidProbe;
     MonsterAt: TMonsterProbe;
     Wound: TOrbWound;
   end;
@@ -85,6 +96,9 @@ type
     procedure ResolveBurstHits;
     procedure LaunchBurst(const ALook: TBurstLook; const APower: TBurstPower;
       ACurl: Boolean);
+    function ElementTint: TOrbTint;
+    // The aura and the rain take the element the hero has now
+    procedure FollowElement;
   public
     constructor Create(const AProbes: TOrbProbes;
       const ATargets: TOrbTargets);
@@ -142,6 +156,19 @@ type
       APulse: Single): TArray<Integer>;
     // The rain and the charge
     procedure TickAfterCeremony;
+    // A blast among the orbs at AAt: AShare of the ring's armed orbs - one
+    // at least - go to dust, the nearest to AAt and none farther than
+    // AReach, the rest closing up as after any loss; and every drop of the
+    // rain within AReach. Not inside Strike: after it.
+    procedure Blast(const AAt: TSdlFPoint; AShare, AReach: Single);
+    // The armed orbs of the ring
+    function AuraOrbs: Integer;
+    // The drops of the rain still falling
+    function RainDrops: Integer;
+    // The box of the ring's oval about the hero's middle, and the point of
+    // the oval on the way from his middle to APoint
+    function RingBox: TSdlFRect;
+    function RingToward(const APoint: TSdlFPoint): TSdlFPoint;
     // The orbs and the burst against the targets
     procedure Strike;
     // The first armed orb of the aura, the rite or the rain within OrbReach
@@ -170,6 +197,9 @@ type
       AAlpha: Single);
 
     property Energy: Integer read FEnergy;
+    // The moon stone is taken: some of its charge is in the gauge or on
+    // its way there
+    function Lunar: Boolean;
     // The ceremony watches them
     property Rite: TOrbRite read FRite;
     property MoonRite: TMoonRite read FMoonRite;
@@ -375,12 +405,32 @@ begin
     Inc(FEnergy, Amount);
 end;
 
+function THeroOrbs.Lunar: Boolean;
+begin
+  Result := FEnergy + FFeed.Pending > 0;
+end;
+
+function THeroOrbs.ElementTint: TOrbTint;
+begin
+  Result := IceOrbTint;
+  if Lunar then
+    Result := MoonOrbTint;
+end;
+
+procedure THeroOrbs.FollowElement;
+begin
+  var Tint := ElementTint;
+  FAura.Flock.Tint := Tint;
+  FRain.Flock.Tint := Tint;
+end;
+
 // The aura rings the living: called over the corpse, it is spent on
 // nothing
 function THeroOrbs.CastAura: Boolean;
 begin
   if not FProbes.Alive() then
     Exit(False);
+  FollowElement;
   FAura.Cast(FProbes.Center(), FProbes.Matter());
   Result := True;
 end;
@@ -391,11 +441,13 @@ procedure THeroOrbs.PourRain;
 begin
   if not FProbes.Alive() then
     Exit;
+  FollowElement;
   FRain.Pour(FProbes.Matter());
 end;
 
 procedure THeroOrbs.Tick;
 begin
+  FollowElement;
   var Center := FProbes.Center();
   FAura.Tick(Center);
   FRite.Tick(Center);
@@ -435,8 +487,8 @@ begin
 end;
 
 // An orb ends on what it meets, as a hero's bullet does: an enemy bullet
-// bursts, a dangerous monster loses a life. An orb not armed meets
-// nothing.
+// bursts, the game's own solid takes it along its way, a dangerous
+// monster loses a life. An orb not armed meets nothing.
 procedure THeroOrbs.ResolveOrbHits(const AFlock: TOrbFlock);
 begin
   for var Orb in AFlock.Orbs do
@@ -448,6 +500,21 @@ begin
     begin
       AFlock.Spend(Orb);
       Continue;
+    end;
+
+    if Assigned(FTargets.Solid) then
+    begin
+      var From: TSdlFPoint;
+      From.X := Orb.LastX;
+      From.Y := Orb.LastY;
+      var Till: TSdlFPoint;
+      Till.X := Orb.X;
+      Till.Y := Orb.Y;
+      if FTargets.Solid(From, Till) then
+      begin
+        AFlock.Spend(Orb);
+        Continue;
+      end;
     end;
 
     var Monster := FTargets.MonsterAt(Orb.X, Orb.Y);
@@ -488,6 +555,79 @@ begin
       StrikeWithBurst(Stretch.FromX + SpanX * i / Steps,
         Stretch.FromY + SpanY * i / Steps);
   end;
+end;
+
+procedure THeroOrbs.Blast(const AAt: TSdlFPoint; AShare, AReach: Single);
+
+  function Away(const AOrb: TOrb): Single;
+  begin
+    Result := Hypot(AOrb.X - AAt.X, AOrb.Y - AAt.Y);
+  end;
+
+begin
+  var Near := TList<TOrb>.Create;
+  try
+    for var Orb in FAura.Flock.Orbs do
+      if (Orb.State = osAlive) and Orb.Armed and (Away(Orb) <= AReach) then
+        Near.Add(Orb);
+    var Breaks := Min(Near.Count, Max(1, Round(AuraOrbs * AShare)));
+    for var i := 1 to Breaks do
+    begin
+      var Nearest := 0;
+      for var j := 1 to Near.Count - 1 do
+        if Away(Near[j]) < Away(Near[Nearest]) then
+          Nearest := j;
+      FAura.Flock.Spend(Near[Nearest]);
+      Near.Delete(Nearest);
+    end;
+  finally
+    Near.Free;
+  end;
+  for var Drop in FRain.Flock.Orbs do
+    if (Drop.State = osAlive) and (Away(Drop) <= AReach) then
+      FRain.Flock.Spend(Drop);
+end;
+
+function THeroOrbs.RainDrops: Integer;
+begin
+  Result := 0;
+  for var Drop in FRain.Flock.Orbs do
+    if Drop.State = osAlive then
+      Inc(Result);
+end;
+
+function THeroOrbs.RingBox: TSdlFRect;
+begin
+  var Center := FProbes.Center();
+  Result.X := Center.X - AuraRadiusX;
+  Result.Y := Center.Y - AuraRadiusY;
+  Result.W := 2 * AuraRadiusX;
+  Result.H := 2 * AuraRadiusY;
+end;
+
+// Along the ray from the middle: where it leaves the oval
+function THeroOrbs.RingToward(const APoint: TSdlFPoint): TSdlFPoint;
+begin
+  var Center := FProbes.Center();
+  Result := Center;
+  var WayX: Single := APoint.X - Center.X;
+  var WayY: Single := APoint.Y - Center.Y;
+  var Reach: Single := Hypot(WayX / AuraRadiusX, WayY / AuraRadiusY);
+  if Reach <= 0 then
+  begin
+    Result.Y := Center.Y - AuraRadiusY;
+    Exit;
+  end;
+  Result.X := Center.X + WayX / Reach;
+  Result.Y := Center.Y + WayY / Reach;
+end;
+
+function THeroOrbs.AuraOrbs: Integer;
+begin
+  Result := 0;
+  for var Orb in FAura.Flock.Orbs do
+    if (Orb.State = osAlive) and Orb.Armed then
+      Inc(Result);
 end;
 
 function THeroOrbs.TakesAt(AFromX, AToX, AY: Single): Boolean;

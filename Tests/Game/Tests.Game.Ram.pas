@@ -351,6 +351,8 @@ type
     procedure TestStartedHangingItHangsBareOverTheMiddleAtOnce;
     [Test]
     procedure TestStartedHangingItKeepsOverTheHero;
+    [Test]
+    procedure TestAClearTakesItDownFromTheAir;
   end;
 
   [TestFixture]
@@ -597,6 +599,8 @@ type
     procedure TestLivesFollowTheGrade;
     [Test]
     procedure TestTheEyeAndTheTopTakeAHit;
+    [Test]
+    procedure TestACapHoldsTheLivesOfAWindow;
     [Test]
     procedure TestTheLastLifeBlowsTheHeadUp;
     [Test]
@@ -1549,6 +1553,34 @@ begin
     Struck), 'Level at the lens');
   Assert.IsTrue(Struck.X < Lens.X, 'Met on its near side');
   Assert.AreEqual(FRam.FullLives - 2, FRam.Lives, 'Another life gone');
+end;
+
+// Capped, the eye still takes the blows but no more lives than the cap in
+// a window; a window later it takes again
+procedure TRamHunterTests.TestACapHoldsTheLivesOfAWindow;
+const
+  Window = 33;
+begin
+  FRam.CapDamage(0.1, Window);
+  var Hero := HeroOnAPad(MiddleHeroX, MiddleDeckY);
+  LockWith(Hero);
+  var Landed := 0;
+  for var i := 1 to FRam.FullLives do
+  begin
+    StrikeTheEye(1);
+    if not FRam.Landed then
+      Break;
+    Inc(Landed);
+  end;
+  Assert.IsTrue((Landed > 0) and (Landed < FRam.FullLives), 'Held by the cap');
+  Assert.AreEqual(FRam.FullLives - Landed, FRam.Lives, 'Only what landed');
+  StrikeTheEye(3);
+  Assert.AreEqual(FRam.FullLives - Landed, FRam.Lives,
+    'Nothing more in the window');
+  for var i := 1 to Window do
+    FRam.Tick(Hero);
+  StrikeTheEye(1);
+  Assert.IsTrue(FRam.Landed, 'A window later it takes again');
 end;
 
 procedure TRamHunterTests.TestTheLastLifeBlowsTheHeadUp;
@@ -4595,6 +4627,19 @@ begin
   var Middle := FRam.Left + RamWidth / 2;
   Assert.IsTrue(Abs(Middle - HeroMiddle) < Abs(MiddleX - HeroMiddle),
     'Nearer him');
+end;
+
+// A clear - a death, a door, a new level - leaves no flight behind: the
+// game reads the flight to bring the orb launcher in
+procedure TRamBrakeTests.TestAClearTakesItDownFromTheAir;
+begin
+  FRam.StartHanging(OrdersAt(Stop), 400);
+  Assert.IsTrue(FRam.Flight.Aloft, 'Aloft');
+  FRam.Clear;
+  Assert.IsFalse(FRam.Flight.Aloft, 'Down after a clear');
+  FRam.StartHanging(OrdersAt(Stop), 400);
+  FRam.Reset;
+  Assert.IsFalse(FRam.Flight.Aloft, 'Down after a reset');
 end;
 
 { TRamMagnetTests }

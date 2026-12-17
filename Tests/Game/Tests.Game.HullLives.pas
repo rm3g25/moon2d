@@ -10,7 +10,8 @@
   Resumed after arming, the lives are those told, within none and the
   full, the full kept; not armed, a resume is nothing. Retired, the bar
   goes up out of sight and is gone, and no life is taken any more; not
-  armed, a retire is nothing; armed again, the bar comes back.
+  armed, a retire is nothing; armed again, the bar comes back. Capped, it
+  loses no more than its cap in a window, and a window later takes again.
 
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
@@ -68,6 +69,8 @@ type
     procedure TestNotArmedARetireIsNothing;
     [Test]
     procedure TestArmedAgainTheBarComesBack;
+    [Test]
+    procedure TestACapHoldsTheLivesOfAWindow;
   end;
 
 implementation
@@ -230,6 +233,21 @@ begin
   Assert.AreEqual(0, FLives.Lives, 'Still none');
   Assert.AreEqual(0.0, Double(FLives.Bar(1).Share), Slop, 'The bar empty');
   Assert.IsTrue(FLives.Bar(1).Shown, 'Still shown');
+end;
+
+procedure THullLivesTests.TestACapHoldsTheLivesOfAWindow;
+const
+  Window = 33;
+begin
+  FLives.CapDamage(0.1, Window);
+  FLives.Arm(1);
+  var Taken := 0;
+  while FLives.Wound do
+    Inc(Taken);
+  Assert.IsTrue((Taken > 0) and (Taken < RamHullLives), 'Held by the cap');
+  Assert.AreEqual(RamHullLives - Taken, FLives.Lives, 'Only what was taken');
+  TickTimes(Window);
+  Assert.IsTrue(FLives.Wound, 'A window later it takes again');
 end;
 
 procedure THullLivesTests.TestAClearTakesItAll;

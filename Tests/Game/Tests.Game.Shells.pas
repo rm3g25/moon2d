@@ -8,7 +8,9 @@
   rises through. Missing every deck it lands on the road and rolls left,
   faster than the road; in the air or rolling, it is spent on a body it
   touches, and not on one it passes by; past the left edge it is gone. As many as its slots at
-  once; a clear takes them all.
+  once; a clear takes them all. An orb of the hero's within reach stops a
+  shell in the air or rolling, where it is - it bursts on no deck and
+  never lands after; one out of reach stops nothing.
 
   Aloft: a shell lobbed at a barge rides that barge's way and bursts on it
   where it was aimed on the deck - another barge's way is not its own;
@@ -78,6 +80,12 @@ type
     procedure TestAsManyAsItsSlots;
     [Test]
     procedure TestClearTakesThemAll;
+    [Test]
+    procedure TestAnOrbStopsItWhereItIs;
+    [Test]
+    procedure TestAnOrbOutOfReachStopsNothing;
+    [Test]
+    procedure TestRollingItIsStoppedToo;
   end;
 
   [TestFixture]
@@ -444,6 +452,58 @@ begin
   FShells.Lob(At(MuzzleX, MuzzleY), At(300, RoadY));
   FShells.Clear;
   Assert.AreEqual(0, FShells.Active, 'None');
+end;
+
+const
+  // The reach an orb takes a bullet at (Game.HeroOrbs)
+  AnOrbsReach = 6.0;
+
+procedure TBunkerShellTests.TestAnOrbStopsItWhereItIs;
+begin
+  FShells.Lob(At(MuzzleX, MuzzleY), At(100, RoadY));
+  for var i := 1 to 10 do
+    FShells.Tick(NoDecks, Still);
+  var Middle := FShells[0].Middle;
+  var Where: TSdlFPoint;
+  Assert.IsTrue(FShells.StopAt(Middle.X + AnOrbsReach, Middle.Y, AnOrbsReach,
+    Where), 'Stopped within reach');
+  Assert.AreEqual(Double(Middle.X), Double(Where.X), 0.001, 'Where it was');
+  Assert.AreEqual(Double(Middle.Y), Double(Where.Y), 0.001, 'Where it was');
+  Assert.AreEqual(0, FShells.Active, 'Gone');
+  for var i := 1 to ManyTicks do
+  begin
+    var Cue := FShells.Tick(NoDecks, Still);
+    Assert.AreEqual(0, Integer(Length(Cue.Bursts)), 'No burst');
+    Assert.IsFalse(Cue.Landed, 'Never lands');
+  end;
+end;
+
+procedure TBunkerShellTests.TestAnOrbOutOfReachStopsNothing;
+begin
+  FShells.Lob(At(MuzzleX, MuzzleY), At(100, RoadY));
+  for var i := 1 to 10 do
+    FShells.Tick(NoDecks, Still);
+  var Middle := FShells[0].Middle;
+  var Where: TSdlFPoint;
+  var Off: Single := AnOrbsReach + ShellRadius + Near;
+  Assert.IsFalse(FShells.StopAt(Middle.X + Off, Middle.Y, AnOrbsReach, Where),
+    'Too far across');
+  Assert.IsFalse(FShells.StopAt(Middle.X, Middle.Y - Off, AnOrbsReach, Where),
+    'Too far up');
+  Assert.AreEqual(1, FShells.Active, 'Flies on');
+end;
+
+procedure TBunkerShellTests.TestRollingItIsStoppedToo;
+begin
+  FShells.Lob(At(MuzzleX, MuzzleY), At(300, RoadY));
+  var Landed: TSdlFPoint;
+  Assert.IsTrue(LandsWithin(FShells, NoDecks, Still, Landed) > 0, 'Lands');
+  Assert.IsTrue(FShells[0].State = ssRolling, 'Rolling');
+  var Middle := FShells[0].Middle;
+  var Where: TSdlFPoint;
+  Assert.IsTrue(FShells.StopAt(Middle.X, Middle.Y, AnOrbsReach, Where),
+    'Stopped');
+  Assert.AreEqual(0, FShells.Active, 'Gone');
 end;
 
 // ---------------------------------------------------------------------------

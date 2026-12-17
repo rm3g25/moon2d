@@ -173,6 +173,9 @@ type
     FCapsulePainter: TCapsulePainter;
     // The bunker's shells: on their arcs, on the road
     FShells: TBunkerShells;
+    // Where the orbs stopped a shell in the strike of this tick: it bursts
+    // there after the strike
+    FStoppedShells: TArray<TSdlFPoint>;
     FShellPainter: TShellPainter;
     FRamMedkitPads: TArray<string>; // tags of the hunter's
     FRamTitle: TLocalizedText;
@@ -363,6 +366,8 @@ type
     procedure ResolveMonsterBulletHits;
     function EnemyBulletNear(AX, AY: Single): TBullet;
     function PopEnemyBullet(AX, AY: Single): Boolean;
+    function OrbStruckRam(const AFrom, ATo: TSdlFPoint): Boolean;
+    procedure BurstStoppedShells;
     function DangerousMonsterAt(AX, AY: Single): TMonster;
     procedure WoundByOrb(const AMonster: TMonster);
     function BlastStoppedAt(AX, AY: Single): Boolean;
@@ -493,7 +498,8 @@ type
     procedure BurstTheHull;
     procedure BlowWreckPiece(AIndex: Integer);
     procedure TickWreckage;
-    procedure SmashFlockBarge(AIndex: Integer);
+    procedure SmashFlockBarge(AIndex: Integer; const ASpeed: TSdlFPoint);
+    procedure ShatterKnockedOnTheAura;
     procedure SprayShrapnel(const AMiddle: TSdlFPoint);
     function OverTheHarbour(const AMiddle: TSdlFPoint): Boolean;
     procedure ResolveRamSweep;
@@ -501,7 +507,7 @@ type
     procedure SeizeMagnetBarge(const ACue: TMagnetCue);
     procedure ThrowMagnetBarge(const AAim: TSdlFPoint);
     procedure ResolveThrownBarge;
-    procedure BreakThrownBarge;
+    function BreakThrownBarge(AOnDeck: Boolean): TSdlFPoint;
     procedure ClearMagnet;
     procedure DozeSpentPier;
     procedure PinPierCheckpoint;
@@ -881,6 +887,27 @@ const
   // dies this far off: hard, the pad is right under it
   ShellBurstReach = 48.0;
   ShellBurstTrauma = 0.15;
+  // A shell stopped by the orbs bursts on them: this share of the ring
+  // goes to dust, the orbs nearest the burst, and every drop of the rain,
+  // none farther than this - a third of the ring's length is within some
+  // 35 units either way of its middle
+  AuraShellShare = 1 / 3;
+  AuraBurstReach = 48.0;
+  // A barge thrown at the hero, or knocked and falling, shatters on his
+  // ring while it holds this many orbs - a third of a cast - and takes a
+  // third of it; with fewer it goes through. The thrown one meets the
+  // ring this far from his middle: its half height and half a barge's
+  // depth.
+  AuraHoldsLeast = 20;
+  AuraBargeShare = 1 / 3;
+  AuraBargeReach = 40.0;
+  ThrownBargeRingReach = 44.0;
+  // A head of the Ram, or its hull, loses this share of its full lives at
+  // most in any second, whatever strikes it - as the disc boss's cap: the
+  // explosion's fan and a dense rain are held to it, a gun's fire is
+  // under it
+  RamDamageCapShare = 0.1;
+  RamDamageCapTicks = 33;
   // A shell's burst wounds whoever is near as a tank's blast does
   // (monsters.json, "tank"); it throws no shards
   ShellBlast: TBlastDef = (Radius: 40; Lives: 100; ShardLives: 0);
@@ -1075,6 +1102,7 @@ begin
   FCannons := TCannonPair.Create(FCannonArt, CannonSeed);
   FRamArt := TRamArt.Create(ARenderer);
   FRam := TRam.Create(FRamArt.Body, FRamArt.Wells, RamSeed);
+  FRam.CapDamage(RamDamageCapShare, RamDamageCapTicks);
   FRamPainter := TRamPainter.Create(FRamArt, FRam);
   FWrecks := TPadWrecks.Create;
   FWreckPainter := TPadWreckPainter.Create(ARenderer, FWrecks);
@@ -1104,6 +1132,7 @@ begin
   FOrbLauncherCache.AttachSpriteSet(FOrbLauncherSkin);
   FOrbLauncherLying := FOrbLauncherCache.Get(OrbLauncherLyingSprite);
   FHullLives := THullLives.Create;
+  FHullLives.CapDamage(RamDamageCapShare, RamDamageCapTicks);
   FOrbShots := TOrbShots.Create;
   FBelt := TBelt.Create;
   FRoad := TRoadEnd.Create;
@@ -2946,6 +2975,7 @@ begin
       Result := MatterAround;
     end;
   Targets.PopBullet := PopEnemyBullet;
+  Targets.Solid := OrbStruckRam;
   Targets.MonsterAt := DangerousMonsterAt;
   Targets.Wound := WoundByOrb;
   Result := THeroOrbs.Create(Probes, Targets);
@@ -3002,7 +3032,13 @@ begin
         // The only reward with its own sound (592) - the other three
         // work in silence, verbatim
         FAudio.Play(BottleSoundFile);
-        FHero.Bullets.SpawnFan(FHero.X, FHero.Y, ExplosionFan);
+        // The fan of 2008, flown as the hero's element: past the moon
+        // stone its pellets are dark orbs, which sink into what is soft
+        // on the Ram as the orb launcher's do
+        var Look := blPlain;
+        if FOrbs.Lunar then
+          Look := blOrb;
+        FHero.Bullets.SpawnFan(FHero.X, FHero.Y, ExplosionFan, Look);
         FShake.AddTrauma(BonusExplosionTrauma);
       end;
   end;
@@ -3332,10 +3368,87 @@ end;
 function TMoonGame.PopEnemyBullet(AX, AY: Single): Boolean;
 begin
   var Enemy := EnemyBulletNear(AX, AY);
-  if Enemy = nil then
+  if Enemy <> nil then
+  begin
+    Enemy.StartBurst;
+    Exit(True);
+  end;
+  // A shell of the bunker or a bomb aloft is stopped by the orb as a
+  // bullet is; it bursts after the strike, which walks the orbs still
+  var At: TSdlFPoint;
+  Result := FShells.StopAt(AX, AY, OrbReach, At);
+  if Result then
+    FStoppedShells := FStoppedShells + [At];
+end;
+
+// A shell the orbs stopped bursts where they met it, with all of a burst's
+// noise but none of its harm: nobody is wounded and no pad knocked off -
+// the ring takes it, a fifth of it nearest the burst going to dust
+procedure TMoonGame.BurstStoppedShells;
+begin
+  for var At in FStoppedShells do
+  begin
+    FExplosions.Detonate(At.X, At.Y, ekBarrel);
+    FAudio.Play(BottleSoundFile);
+    FShake.AddTrauma(ShellBurstTrauma);
+    FOrbs.Blast(At, AuraShellShare, AuraBurstReach);
+  end;
+  FStoppedShells := nil;
+end;
+
+// An orb's way of this tick meets a part of the Ram that answers it. On
+// the road a head's target takes a life, as a bullet's hit does, and the
+// stone's charge rises with it; a plate under the sweeper or the bunker's
+// honeycomb takes the orb into its light and costs nothing. Aloft the
+// magnet and the nozzles take a life of the hull while they are hot. The
+// hull's honeycomb, the cold hull and the wheels let an orb through: a
+// dark orb passes matter. An orb that has not moved meets what it stands
+// in, coming down.
+function TMoonGame.OrbStruckRam(const AFrom, ATo: TSdlFPoint): Boolean;
+begin
+  if FHero.Dead or not FRam.Present then
     Exit(False);
-  Enemy.StartBurst;
-  Result := True;
+  var From := AFrom;
+  if (From.X = ATo.X) and (From.Y = ATo.Y) then
+    From.Y := From.Y - 1;
+  var At: TSdlFPoint;
+  if FRam.StrikeHunter(From, ATo, At) then
+  begin
+    if FRam.Landed then
+    begin
+      FStoneTank.Wound(1 / FRam.FullLives);
+      FAudio.Play(OrbHitSoundFile);
+    end;
+    Exit(True);
+  end;
+  var Guarded: Boolean;
+  if FRam.StrikeBarrels(From, ATo, At, Guarded) then
+  begin
+    if FRam.Landed then
+    begin
+      FStoneTank.Wound(1 / FRam.FullLives);
+      FAudio.Play(OrbHitSoundFile);
+    end;
+    Exit(True);
+  end;
+  if FRam.StrikeBunker(From, ATo, At, Guarded) then
+  begin
+    if FRam.Landed then
+    begin
+      FStoneTank.Wound(FRam.HitShare);
+      FAudio.Play(OrbHitSoundFile);
+    end;
+    Exit(True);
+  end;
+  var Normal: TSdlFPoint;
+  var Soft := (FRam.Magnet.Soft and FRam.StrikeMagnet(From, ATo, At, Normal)) or
+    (FRam.NozzlesSoft and FRam.StrikeNozzles(From, ATo, At, Normal));
+  // Only a hot part is asked for a life
+  Result := False;
+  if Soft then
+    Result := WoundHull;
+  if Result then
+    FAudio.Play(OrbHitSoundFile);
 end;
 
 // The dangerous monster of the hero's screen whose body holds the
@@ -4757,6 +4870,7 @@ begin
   CarryOutBreakup(Cue.Breakup);
   FFlock.Held := FRam.HoldsFlock;
   SmashUnderTheHull;
+  ShatterKnockedOnTheAura;
   if Cue.Chase then
     FBelt.Start;
   if Cue.Rows then
@@ -4969,7 +5083,9 @@ end;
 
 // The barge the magnet threw, on its way of this tick: it has one chance
 // at the hero - a wound unless his mercy holds, and the knock down and
-// along its way - and flies on; on the main barge's deck it breaks
+// along its way - and flies on; on the main barge's deck it breaks. A ring
+// that holds meets it first: it shatters there into shrapnel, and the
+// ring pays for it.
 procedure TMoonGame.ResolveThrownBarge;
 begin
   if FMagnetWreck < 0 then
@@ -4982,9 +5098,19 @@ begin
     FMagnetWreck := -1;
     Exit;
   end;
-  var Reached := not FHero.Dead and not FLanding.Running and
-    not FMagnetStruckHero and
-    (ApartFromStretch(HeroCenter, Wreck.LastMiddle, Wreck.Middle) <= ThrownBargeReach);
+  var Chance := not FHero.Dead and not FLanding.Running and
+    not FMagnetStruckHero;
+  var Apart := ApartFromStretch(HeroCenter, Wreck.LastMiddle, Wreck.Middle);
+  if Chance and (Apart <= ThrownBargeRingReach) and
+    (FOrbs.AuraOrbs >= AuraHoldsLeast) then
+  begin
+    FMagnetStruckHero := True;
+    var At := FOrbs.RingToward(Wreck.Middle);
+    SprayShrapnel(BreakThrownBarge(False));
+    FOrbs.Blast(At, AuraBargeShare, AuraBargeReach);
+    Exit;
+  end;
+  var Reached := Chance and (Apart <= ThrownBargeReach);
   if Reached then
   begin
     FMagnetStruckHero := True;
@@ -5001,11 +5127,12 @@ begin
   var Crossed := (Wreck.Middle.Y >= Deck.Y - ThrownBargeSlack) and
     (Wreck.LastMiddle.Y <= Deck.Y + Deck.H);
   if OverDeck and Crossed then
-    BreakThrownBarge;
+    BreakThrownBarge(True);
 end;
 
-// Into pieces that fall and are gone; the main barge only rocks
-procedure TMoonGame.BreakThrownBarge;
+// Into pieces that fall and are gone; on the main barge's deck it only
+// rocks it. Where it broke.
+function TMoonGame.BreakThrownBarge(AOnDeck: Boolean): TSdlFPoint;
 begin
   var Wreck := FWrecks[FMagnetWreck];
   var Broken := Default(TBrokenBarge);
@@ -5018,10 +5145,12 @@ begin
   FPieces.Shatter(Broken);
   FWrecks.Smash(FMagnetWreck);
   FMagnetWreck := -1;
-  FBarge.Rock(BargeBlowDepth);
+  if AOnDeck then
+    FBarge.Rock(BargeBlowDepth);
   FExplosions.Detonate(Broken.Middle.X, Broken.Middle.Y, ekBarrel);
   FAudio.Play(BossCrashSoundFile);
   FShake.AddTrauma(BargeBlowTrauma);
+  Result := Broken.Middle;
 end;
 
 // An orb sank into a hot part: a life of the hull - none while he lies
@@ -5358,7 +5487,10 @@ begin
     if not Met then
       Continue;
     var Middle := PadMiddle(Pad);
-    SmashFlockBarge(i);
+    var Speed: TSdlFPoint;
+    Speed.X := FRam.Rolled;
+    Speed.Y := FRam.Dive.Fall;
+    SmashFlockBarge(i, Speed);
     if FRam.Dive.Running and not OverTheHarbour(Middle) then
       SprayShrapnel(Middle);
   end;
@@ -5373,8 +5505,44 @@ begin
   end;
 end;
 
-// Into pieces flung along the hull's way, its medkit gone with it
-procedure TMoonGame.SmashFlockBarge(AIndex: Integer);
+// A small barge knocked off its path falls behind and sinks; one that
+// falls into the hero's ring while it holds shatters on it into shrapnel,
+// and the ring pays for it. Not the deck under his feet: it carries him
+// down, the ring with him.
+procedure TMoonGame.ShatterKnockedOnTheAura;
+begin
+  if FHero.Dead or FLanding.Running or (FOrbs.AuraOrbs < AuraHoldsLeast) then
+    Exit;
+  var Ring := FOrbs.RingBox;
+  var Center := HeroCenter;
+  var Underfoot := FHero.DeckUnderFeet;
+  for var i := 0 to High(FFlockPads) do
+  begin
+    var Pad := FFlockPads[i];
+    var Falls := FFlock.Flying(i) and FFlock.Knocked(i) and
+      not Pad.Dormant and (Pad <> Underfoot);
+    if not Falls or not BoxesMeet(Ring, Pad.Body) then
+      Continue;
+    var Body := Pad.Body;
+    var Nearest: TSdlFPoint;
+    Nearest.X := EnsureRange(Center.X, Body.X, Body.X + Body.W);
+    Nearest.Y := EnsureRange(Center.Y, Body.Y, Body.Y + Body.H);
+    var At := FOrbs.RingToward(Nearest);
+    var Middle := PadMiddle(Pad);
+    var Speed: TSdlFPoint;
+    Speed.X := FFlock.WayX(i);
+    Speed.Y := FFlock.WayY(i);
+    SmashFlockBarge(i, Speed);
+    SprayShrapnel(Middle);
+    FOrbs.Blast(At, AuraBargeShare, AuraBargeReach);
+    if FOrbs.AuraOrbs < AuraHoldsLeast then
+      Exit;
+  end;
+end;
+
+// Into pieces flung along ASpeed - the hull's way, or its own falling -
+// its medkit gone with it
+procedure TMoonGame.SmashFlockBarge(AIndex: Integer; const ASpeed: TSdlFPoint);
 begin
   var Pad := FFlockPads[AIndex];
   var Broken := Default(TBrokenBarge);
@@ -5383,8 +5551,7 @@ begin
   Broken.Width := Pad.Placement.Width;
   Broken.Height := Pad.PictureHeight;
   Broken.Spin := FFlock.Heel(AIndex);
-  Broken.Speed.X := FRam.Rolled;
-  Broken.Speed.Y := FRam.Dive.Fall;
+  Broken.Speed := ASpeed;
   FPieces.Shatter(Broken);
   FFlock.Smash(AIndex);
   Pad.Doze;
@@ -5780,7 +5947,8 @@ begin
   if not Result then
     Exit;
   ABullet.Status := bsInactive;
-  FStoneTank.Wound(1 / FRam.FullLives);
+  if FRam.Landed then
+    FStoneTank.Wound(1 / FRam.FullLives);
   var Strike := Default(TStrike);
   Strike.X := At.X;
   Strike.Y := At.Y;
@@ -5803,7 +5971,8 @@ begin
   ABullet.Status := bsInactive;
   if Guarded then
     Exit;
-  FStoneTank.Wound(1 / FRam.FullLives);
+  if FRam.Landed then
+    FStoneTank.Wound(1 / FRam.FullLives);
   var Strike := Default(TStrike);
   Strike.X := At.X;
   Strike.Y := At.Y;
@@ -5826,7 +5995,8 @@ begin
   ABullet.Status := bsInactive;
   if Guarded then
     Exit;
-  FStoneTank.Wound(FRam.HitShare);
+  if FRam.Landed then
+    FStoneTank.Wound(FRam.HitShare);
   var Strike := Default(TStrike);
   Strike.X := At.X;
   Strike.Y := At.Y;
@@ -6248,6 +6418,7 @@ begin
   FOrbShots.Tick(FHero.Bullets.Bullets);
   // Before the monster half: an orb takes a bullet ahead of the hero
   FOrbs.Strike;
+  BurstStoppedShells;
   ResolveBlasts;
   FExplosions.StrikeShards(ShardStruck);
   ResolveMonsterBulletHits;

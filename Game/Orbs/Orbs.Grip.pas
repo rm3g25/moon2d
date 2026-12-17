@@ -33,8 +33,9 @@ const
   GripFlightBaseTicks = 10;
   GripFlightPace = 12.0;
   GripFlightLongest = 30;
-  // Of an orb of the rite, seated
-  GripSize = 0.55;
+  // Of an orb of the rite, seated: its rim 3 units across - under that the
+  // disc is a speck
+  GripSize = 0.8;
 
 type
   // A pad's beam as the owner has it this tick: its middle - the point it

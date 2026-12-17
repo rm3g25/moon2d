@@ -107,8 +107,9 @@ type
     // ice-form shatter, the bonus explosion and the boss's fans are all
     // this one template wearing different numbers.
     // Fragments carry Contact=False and land in WHICHEVER burst this is
-    // called on.
-    procedure SpawnFan(ACenterX, ACenterY: Double; const AShape: TFanShape);
+    // called on, all of ALook.
+    procedure SpawnFan(ACenterX, ACenterY: Double; const AShape: TFanShape;
+      ALook: TBulletLook = blPlain);
 
     property Bullets: TObjectList<TBullet> read FBullets;
   end;
@@ -276,7 +277,7 @@ begin
 end;
 
 procedure TBurst.SpawnFan(ACenterX, ACenterY: Double;
-  const AShape: TFanShape);
+  const AShape: TFanShape; ALook: TBulletLook);
 begin
   // The 18 inside the angle term is part of the QUOTED 2008 formula,
   // not AShape.Cols in disguise: the original used 18 for every fan
@@ -288,7 +289,7 @@ begin
         ACenterY + 8 + k * 2,
         108 + k - Round(t * 2 * ((18 + k) / k)),
         30 - Round(k / 4),
-        False);
+        False, ALook);
 end;
 
 end.

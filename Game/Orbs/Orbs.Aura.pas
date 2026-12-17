@@ -31,6 +31,12 @@ uses
   System.Generics.Collections, Sdl2.Core, Render.Brush, Levels.Dynamics,
   Orbs.Flock, Orbs.Harvest;
 
+const
+  // The ring's oval about the hero's middle, its half width and half
+  // height: a quarter wider than his body asks - he is cramped in less
+  AuraRadiusX = 28;
+  AuraRadiusY = 35;
+
 type
   // An oval walked by its length: equal shares of the lap are equal
   // stretches of the line, which equal turns of the angle are not
@@ -140,9 +146,8 @@ const
   // A call tops the ring up to this many and no further: two calls'
   // worth is a tube without a gap already
   RingCeiling = 2 * OrbsPerCast;
-  // A quarter wider than the hero's body asks: he is cramped in less
-  RadiusX = 28;
-  RadiusY = 35;
+  RadiusX = AuraRadiusX;
+  RadiusY = AuraRadiusY;
   OvalChords = 256;
   LapTicks = 330; // the ring flows around in ten seconds
   LifeTicks = 660; // twenty seconds

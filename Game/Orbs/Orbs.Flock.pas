@@ -3,8 +3,8 @@
   ballistics, and take no notice of matter - no wall stops one, no floor
   bursts it. An orb is a white-hot point in a glow of its element's
   color, breathing; it is drawn in code, there is no picture of it. The
-  orb of a dark element is the negative: a black hole a little bigger
-  than a light orb, with a light rim and a thick halo about it.
+  orb of a dark element is the negative: a black hole as big as a light
+  orb, with a light rim and a thick halo about it.
 
   The flock keeps the orbs in the order their owner gave them and knows
   the three ways an orb ends: it implodes when its time is up, goes to
@@ -51,6 +51,9 @@ type
   TOrb = class
   private
     FX, FY: Single;
+    // Where it stood as the flock's tick began: its way this tick ends at
+    // FX, FY
+    FLastX, FLastY: Single;
     // What MoveTo has carried the orb by since the flock's tick: drawn
     // on ahead between ticks
     FStepX, FStepY: Single;
@@ -78,6 +81,11 @@ type
 
     property X: Single read FX;
     property Y: Single read FY;
+    // Where it stood as the flock's tick began - where it was born, for one
+    // born since, and where it is, for one that leapt: what it struck on
+    // its way is met along the stretch from here to X, Y
+    property LastX: Single read FLastX;
+    property LastY: Single read FLastY;
     // Shares of the full size and light, 0..1: an orb coming into being
     property Size: Single read FSize write FSize;
     property Level: Single read FLevel write FLevel;
@@ -144,6 +152,9 @@ type
     procedure Clear;
     // The imploding and the gone among them, until Tick drops the gone
     property Orbs: TObjectList<TOrb> read FOrbs;
+    // Read as the flock draws: a new element shows on every orb at once,
+    // the dust and the marks with them
+    property Tint: TOrbTint read FTint write FTint;
   end;
 
 const
@@ -166,12 +177,15 @@ const
   CoreAcross = 3.6;
   HaloLevel = 0.5;
   BodyLevel = 0.9;
-  // A dark orb, two units bigger across: the halo, the thick of it at the
-  // body, the light rim and the black body
-  DarkHaloAcross = 15;
-  DarkThickAcross = 10;
-  DarkRimAcross = 9.2;
-  DarkBodyAcross = 7.6;
+  // A dark orb, as big to the eye as a light orb: the halo, the thick of
+  // it at the body, the light rim and the black body. The point glow is
+  // seen over about half its size, the disc over all of it - so the rim
+  // is about the core and the body of a light orb as they are seen, and
+  // the glow about it shows
+  DarkHaloAcross = 11;
+  DarkThickAcross = 6.5;
+  DarkRimAcross = 3.8;
+  DarkBodyAcross = 2.9;
   DarkHaloLevel = 0.6;
   DarkThickLevel = 0.9;
   // The halo swells and shrinks by this share of its size
@@ -223,6 +237,8 @@ begin
   inherited Create;
   FX := AX;
   FY := AY;
+  FLastX := AX;
+  FLastY := AY;
   FSize := 1;
   FLevel := 1;
   FArmed := True;
@@ -247,6 +263,8 @@ procedure TOrb.Arrive;
 begin
   FStepX := 0;
   FStepY := 0;
+  FLastX := FX;
+  FLastY := FY;
 end;
 
 procedure TOrb.GrowOlder;
@@ -254,6 +272,8 @@ begin
   Inc(FAge);
   FStepX := 0;
   FStepY := 0;
+  FLastX := FX;
+  FLastY := FY;
   if FState <> osImploding then
     Exit;
 
@@ -369,6 +389,8 @@ begin
   begin
     Orb.FX := Orb.FX + AStepX;
     Orb.FY := Orb.FY + AStepY;
+    Orb.FLastX := Orb.FLastX + AStepX;
+    Orb.FLastY := Orb.FLastY + AStepY;
   end;
   // The swarm shifts its frame the other way: what flies stays put
   FDust.ShiftFrame(-AStepX, -AStepY);

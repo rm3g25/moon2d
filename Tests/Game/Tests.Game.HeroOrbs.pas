@@ -6,7 +6,12 @@
   the game hands in. The eclipse's burst holds the world with the hero in
   his own shape, strikes nothing, and leaves the next burst of the suit
   striking again. The moon form comes off in an armed ring of its own, not
-  the ice form's.
+  the ice form's. The moon stone's charge, landed or on its way, turns the
+  orbs lunar; a new level or a death that takes the charge back turns them
+  to ice again. The game's own solid takes an orb after a bullet and
+  before a monster. A blast among the orbs takes its share of the ring's
+  armed orbs nearest it, none out of reach, and every drop of the rain in
+  reach.
 
   The hero is a point in a walled room, his body has no points, and the
   targets are the fixture's: a bullet or a monster stands everywhere or
@@ -32,6 +37,8 @@ type
     FAlive: Boolean;
     FBulletsEverywhere: Boolean;
     FMonsterEverywhere: Boolean;
+    FSolidEverywhere: Boolean;
+    FSolidsAsked: Integer;
     FPops: Integer;
     FMonstersAsked: Integer;
     FWounds: Integer;
@@ -106,6 +113,24 @@ type
     procedure TestCorpseBurstsNoEclipse;
     [Test]
     procedure TestTheMoonFormComesOffInARingOfItsOwn;
+    [Test]
+    procedure TestASolidTakesTheOrbBeforeAMonster;
+    [Test]
+    procedure TestABulletTakesTheOrbBeforeASolid;
+    [Test]
+    procedure TestABlastTakesItsShareOfTheRingNearIt;
+    [Test]
+    procedure TestABlastOutOfReachTakesNothing;
+    [Test]
+    procedure TestABlastTakesTheRainInReach;
+    [Test]
+    procedure TestNoChargeNoMoon;
+    [Test]
+    procedure TestTheStoneTurnsTheOrbsLunarAtOnce;
+    [Test]
+    procedure TestADeathThatTakesTheStoneBackTakesTheMoon;
+    [Test]
+    procedure TestANewLevelTakesTheMoon;
   end;
 
 implementation
@@ -134,6 +159,8 @@ begin
   FAlive := True;
   FBulletsEverywhere := False;
   FMonsterEverywhere := False;
+  FSolidEverywhere := False;
+  FSolidsAsked := 0;
   FPops := 0;
   FMonstersAsked := 0;
   FWounds := 0;
@@ -166,6 +193,12 @@ begin
       Result := FBulletsEverywhere;
       if Result then
         Inc(FPops);
+    end;
+  Targets.Solid :=
+    function(const AFrom, ATo: TSdlFPoint): Boolean
+    begin
+      Inc(FSolidsAsked);
+      Result := FSolidEverywhere;
     end;
   Targets.MonsterAt :=
     function(AX, AY: Single): TMonster
@@ -203,13 +236,16 @@ function THeroOrbsTests.ArmedOrbs: Integer;
 begin
   var Bullets := FBulletsEverywhere;
   var Monster := FMonsterEverywhere;
+  var Solid := FSolidEverywhere;
   FBulletsEverywhere := False;
   FMonsterEverywhere := False;
+  FSolidEverywhere := False;
   FMonstersAsked := 0;
   FOrbs.Strike;
   Result := FMonstersAsked;
   FBulletsEverywhere := Bullets;
   FMonsterEverywhere := Monster;
+  FSolidEverywhere := Solid;
 end;
 
 procedure THeroOrbsTests.RunUntilArmed;
@@ -258,6 +294,112 @@ begin
   RunUntilArmed;
   Assert.IsTrue(ArmedOrbs > 0, 'An armed ring');
   Assert.AreEqual(0, FOrbs.Rite.Flock.Orbs.Count, 'Not the ice form''s');
+end;
+
+procedure THeroOrbsTests.TestASolidTakesTheOrbBeforeAMonster;
+begin
+  FOrbs.CastAura;
+  RunUntilArmed;
+  FSolidEverywhere := True;
+  FMonsterEverywhere := True;
+  FMonstersAsked := 0;
+  FOrbs.Strike;
+  Assert.IsTrue(FSolidsAsked > 0, 'The solid asked');
+  Assert.AreEqual(0, FMonstersAsked, 'No monster asked');
+  Assert.AreEqual(0, FWounds, 'Nobody wounded');
+  Assert.AreEqual(0, ArmedOrbs, 'Every armed orb spent');
+end;
+
+procedure THeroOrbsTests.TestABulletTakesTheOrbBeforeASolid;
+begin
+  FOrbs.CastAura;
+  RunUntilArmed;
+  FBulletsEverywhere := True;
+  FSolidEverywhere := True;
+  FSolidsAsked := 0;
+  FOrbs.Strike;
+  Assert.IsTrue(FPops > 0, 'Bullets popped');
+  Assert.AreEqual(0, FSolidsAsked, 'No solid asked');
+end;
+
+// The top of the ring's oval, its half height over the hero's center
+function RingTop: TSdlFPoint;
+begin
+  Result.X := HeroX;
+  Result.Y := HeroY - 35;
+end;
+
+procedure THeroOrbsTests.TestABlastTakesItsShareOfTheRingNearIt;
+const
+  Fifth = 0.2;
+  Reach = 32.0;
+begin
+  FOrbs.CastAura;
+  Run(ArmLimit);
+  var Whole := FOrbs.AuraOrbs;
+  Assert.IsTrue(Whole >= 30, 'A ring');
+  FOrbs.Blast(RingTop, Fifth, Reach);
+  Assert.AreEqual(Whole - Round(Whole * Fifth), FOrbs.AuraOrbs,
+    'A fifth gone');
+end;
+
+procedure THeroOrbsTests.TestABlastOutOfReachTakesNothing;
+begin
+  FOrbs.CastAura;
+  Run(ArmLimit);
+  var Whole := FOrbs.AuraOrbs;
+  var Far: TSdlFPoint;
+  Far.X := HeroX;
+  Far.Y := HeroY - 200;
+  FOrbs.Blast(Far, 0.2, 32);
+  Assert.AreEqual(Whole, FOrbs.AuraOrbs, 'None out of reach');
+end;
+
+procedure THeroOrbsTests.TestABlastTakesTheRainInReach;
+const
+  Everywhere = 1000.0;
+begin
+  FOrbs.PourRain;
+  Run(40);
+  Assert.IsTrue(FOrbs.RainDrops > 0, 'It rains');
+  var Far: TSdlFPoint;
+  Far.X := HeroX;
+  Far.Y := -500;
+  FOrbs.Blast(Far, 0, 1);
+  Assert.IsTrue(FOrbs.RainDrops > 0, 'Out of reach it rains on');
+  FOrbs.Blast(RingTop, 0, Everywhere);
+  Assert.AreEqual(0, FOrbs.RainDrops, 'In reach every drop is gone');
+end;
+
+procedure THeroOrbsTests.TestNoChargeNoMoon;
+begin
+  Assert.IsFalse(FOrbs.Lunar);
+end;
+
+procedure THeroOrbsTests.TestTheStoneTurnsTheOrbsLunarAtOnce;
+begin
+  FOrbs.FeedEnergy(5);
+  Assert.AreEqual(0, FOrbs.Energy, 'Nothing landed yet');
+  Assert.IsTrue(FOrbs.Lunar, 'Lunar while the charge is on its way');
+  RunUntilFed;
+  Assert.IsTrue(FOrbs.Lunar, 'Lunar once it has landed');
+end;
+
+procedure THeroOrbsTests.TestADeathThatTakesTheStoneBackTakesTheMoon;
+begin
+  FOrbs.Arrive;
+  FOrbs.FeedEnergy(5);
+  RunUntilFed;
+  FOrbs.Rewind;
+  Assert.IsFalse(FOrbs.Lunar);
+end;
+
+procedure THeroOrbsTests.TestANewLevelTakesTheMoon;
+begin
+  FOrbs.FeedEnergy(5);
+  RunUntilFed;
+  FOrbs.BeginLevel(FindPattern(DefaultPatternName));
+  Assert.IsFalse(FOrbs.Lunar);
 end;
 
 procedure THeroOrbsTests.TestCastAuraTellsWhetherItCast;

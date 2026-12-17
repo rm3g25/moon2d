@@ -49,8 +49,9 @@ uses
   Render.Sprites;
 
 const
-  // Of an orb of the rite: its white rim 7.2 units across, not 9.2
-  ShotSize = 0.78;
+  // Of an orb of the rite: its white rim 5.4 units across, not 3.8 - a
+  // shot is seen
+  ShotSize = 1.42;
 
 { TOrbShots }
 

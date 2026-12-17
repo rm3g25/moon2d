@@ -259,7 +259,8 @@ interface
 
 uses
   Sdl2.Core, Render.Brush, Render.Sprites, Sprites.Sets, Levels.Events,
-  Levels.Dynamics, Monsters.Defs, Monsters.Hull, Game.Shield, Game.Wheel,
+  Levels.Dynamics, Monsters.Defs, Monsters.Hull, Monsters.Damage,
+  Game.Shield, Game.Wheel,
   Game.Takeoff, Game.Magnet, Game.Mortar, Game.Charge, Game.Dive,
   Game.Ladder, Game.Breakup, Game.Wreckage, Effects.Sparks;
 
@@ -532,6 +533,14 @@ type
     // share of the head's lives the last strike took
     FLastThirdWear: Integer;
     FHitShare: Single;
+    // The cap on what a head may lose in a window of ticks, as the disc
+    // boss has: nil with no cap set (CapDamage), made anew for every head
+    // by its own lives
+    FHeadWindow: TDamageWindow;
+    FCapShare: Single;
+    FCapTicks: Integer;
+    // The last strike on a head took something of it
+    FLanded: Boolean;
     FHeadKilled: Boolean; // the last life is gone; it blows up next tick
     FKilled: TRamHead; // the head the change of heads began with
     FChangePending: Boolean; // braking to stand for the change of heads
@@ -656,6 +665,9 @@ type
     function NextFallBackWait: Integer;
     function BunkerThirdPhase: Boolean;
     procedure TakeBunkerLife;
+    procedure CapHead;
+    // A blow on the head counts: under its cap, or no cap set
+    function HeadTakesBlow: Boolean;
     procedure BeginHunt;
     procedure TickHunt;
     procedure TickHuntDrive;
@@ -814,6 +826,12 @@ type
     // A third of the lives of the head on the mast at once: the debug key's
     // way past a head
     procedure WoundThird;
+    // From now on a head loses AShare of its full lives at most in any
+    // ATicks: a blow over that still meets the head - stops the bullet,
+    // takes the orb - but takes nothing, and the head does not flash.
+    // Every head after the call is capped; none before it, nor with no
+    // share.
+    procedure CapDamage(AShare: Single; ATicks: Integer);
     // The hero's body touches the hull or a wheel and he is in the
     // machine's way: AOnDeck - he stands on a pad, AInAir - on his way up
     // or down. AAway - the side to throw him to, away from its middle; 0 -
@@ -1036,6 +1054,9 @@ type
     // The share of the head's lives the last strike into the bunker took -
     // less than a life's in its last third
     property HitShare: Single read FHitShare;
+    // The last strike on the head took something of it: it met the target
+    // under the cap. False after a miss, a guard, or a blow over the cap.
+    property Landed: Boolean read FLanded;
     property Pressing: Boolean read FPressing;
     // The whole entrance has begun on this level: the hero has come to the
     // fight, and a death brings him back to it
@@ -2249,6 +2270,7 @@ end;
 
 destructor TRam.Destroy;
 begin
+  FHeadWindow.Free;
   FBreakup.Free;
   FLadder.Free;
   FDive.Free;
@@ -2323,6 +2345,7 @@ begin
   FLivesShare := ALivesShare;
   FFullLives := Max(1, Round(HunterLives * ALivesShare));
   FLives := FFullLives;
+  CapHead;
   FThirds := 0;
   FHeadKilled := False;
   FChangePending := False;
@@ -2470,6 +2493,10 @@ begin
   FDive.Clear;
   FLadder.Clear;
   FBreakup.Clear;
+  // Down from the air too: a flight left from the fight before - the end
+  // of the game reached - would have the orb launcher brought in on the
+  // next walk through the level, long before this Ram is met
+  FTakeoff.Stop;
   FChain := acNone;
   StowArmourAloft;
 end;
@@ -2620,6 +2647,8 @@ begin
   FCue := Default(TRamCue);
   if FPhase = rpAbsent then
     Exit(FCue);
+  if FHeadWindow <> nil then
+    FHeadWindow.Advance;
 
   Inc(FAge);
   FLastX := FX;
@@ -2975,6 +3004,7 @@ begin
   FArmedTicks := 0;
   FFullLives := Max(1, Round(SweeperLives * FLivesShare));
   FLives := FFullLives;
+  CapHead;
   FThirds := 0;
   FHurtTicks := 0;
   FHitTicks := NoHitTicks;
@@ -2996,6 +3026,7 @@ begin
   FArmedTicks := 0;
   FFullLives := Max(1, Round(BunkerLives * FLivesShare));
   FLives := FFullLives;
+  CapHead;
   FThirds := 0;
   FLastThirdWear := 0;
   FHitShare := 0;
@@ -3672,6 +3703,28 @@ end;
 
 // A strike that goes in: a life, but in the last third a run of
 // BunkerLastThirdStrikes strikes takes only BunkerLastThirdLives
+procedure TRam.CapDamage(AShare: Single; ATicks: Integer);
+begin
+  FCapShare := AShare;
+  FCapTicks := ATicks;
+end;
+
+procedure TRam.CapHead;
+begin
+  FreeAndNil(FHeadWindow);
+  if (FCapShare <= 0) or (FCapTicks <= 0) then
+    Exit;
+  var Cap: TDamageCap;
+  Cap.Lives := Max(1, Round(FFullLives * FCapShare));
+  Cap.Ticks := FCapTicks;
+  FHeadWindow := TDamageWindow.Create(Cap);
+end;
+
+function TRam.HeadTakesBlow: Boolean;
+begin
+  Result := (FHeadWindow = nil) or (FHeadWindow.Admit(1) > 0);
+end;
+
 procedure TRam.TakeBunkerLife;
 begin
   FHitShare := 1 / FFullLives;
@@ -4842,6 +4895,7 @@ end;
 function TRam.StrikeBunker(const AFrom, ATo: TSdlFPoint; out AAt: TSdlFPoint;
   out AGuarded: Boolean): Boolean;
 begin
+  FLanded := False;
   AAt := ATo;
   AGuarded := False;
   if not Present or (FHead <> rhBunker) or not FArmed or FHeadKilled or
@@ -4857,9 +4911,13 @@ begin
       (Fall >= Abs(ATo.X - AFrom.X) * Tan(DegToRad(HatchFallLeast)));
     if Steep then
     begin
-      FHurtTicks := HurtFlashTicks;
-      FHitTicks := 0;
-      TakeBunkerLife;
+      FLanded := HeadTakesBlow;
+      if FLanded then
+      begin
+        FHurtTicks := HurtFlashTicks;
+        FHitTicks := 0;
+        TakeBunkerLife;
+      end;
       Exit(True);
     end;
     AGuarded := True;
@@ -5294,6 +5352,7 @@ end;
 function TRam.StrikeHunter(const AFrom, ATo: TSdlFPoint;
   out AAt: TSdlFPoint): Boolean;
 begin
+  FLanded := False;
   AAt := ATo;
   if not Present or (FHead <> rhHunter) or not FArmed or FHeadKilled then
     Exit(False);
@@ -5309,11 +5368,15 @@ begin
   else if MeetsTop then
     Share := Min(EyeAt, TopAt);
   AAt := UnitPoint(Lerp(AFrom.X, ATo.X, Share), Lerp(AFrom.Y, ATo.Y, Share));
-  FHurtTicks := HurtFlashTicks;
-  FHitTicks := 0;
-  Dec(FLives);
-  if FLives <= 0 then
-    FHeadKilled := True;
+  FLanded := HeadTakesBlow;
+  if FLanded then
+  begin
+    FHurtTicks := HurtFlashTicks;
+    FHitTicks := 0;
+    Dec(FLives);
+    if FLives <= 0 then
+      FHeadKilled := True;
+  end;
   Result := True;
 end;
 
@@ -5440,6 +5503,7 @@ end;
 function TRam.StrikeBarrels(const AFrom, ATo: TSdlFPoint; out AAt: TSdlFPoint;
   out AGuarded: Boolean): Boolean;
 begin
+  FLanded := False;
   AAt := ATo;
   AGuarded := False;
   if not Present or (FHead <> rhSweeper) or not FArmed or FHeadKilled or
@@ -5479,13 +5543,17 @@ begin
     Exit(True);
   end;
 
-  FHurtTicks := HurtFlashTicks;
-  FHitTicks := 0;
-  Dec(FLives);
-  if FLives <= 0 then
+  FLanded := HeadTakesBlow;
+  if FLanded then
   begin
-    FHeadKilled := True;
-    FRetreating := True;
+    FHurtTicks := HurtFlashTicks;
+    FHitTicks := 0;
+    Dec(FLives);
+    if FLives <= 0 then
+    begin
+      FHeadKilled := True;
+      FRetreating := True;
+    end;
   end;
   Result := True;
 end;

@@ -16,6 +16,10 @@
   on him. Past either edge it is gone. What a burst does to whoever is near is the
   game's: a blast, as a tank's.
 
+  The hero's orbs stop a shell as they take a bullet: the first that comes
+  near it stops it where it is, and the game bursts it there - on what
+  stopped it, not on a deck.
+
   In the bunker's second phase the shells come in pairs; where the second
   goes is SecondShellMark's. In its hunt the second goes ahead of the hero
   along his row, AheadShellMark's.
@@ -133,6 +137,10 @@ type
     // A shell in the air or rolling touches ABody: it is spent on it, at
     // AAt
     function Strikes(const ABody: TSdlFRect; out AAt: TSdlFPoint): Boolean;
+    // An orb at AX, AY comes within AReach of a shell in the air or rolling:
+    // the shell is stopped, gone at AAt, and bursts on no deck. False when
+    // none is near.
+    function StopAt(AX, AY, AReach: Single; out AAt: TSdlFPoint): Boolean;
     // A death, a door, a new level: none left
     procedure Clear;
     // The road the shells roll on, True from the start; aloft there is
@@ -606,6 +614,26 @@ begin
       Continue;
     FShells[i].State := ssNone;
     AAt := Middle;
+    Exit(True);
+  end;
+  Result := False;
+end;
+
+// Within AReach of its edge on either axis: the reach a bullet is taken at,
+// widened by the shell's own radius
+function TBunkerShells.StopAt(AX, AY, AReach: Single;
+  out AAt: TSdlFPoint): Boolean;
+begin
+  var Reach: Single := AReach + ShellRadius;
+  for var i := 0 to High(FShells) do
+  begin
+    if FShells[i].State = ssNone then
+      Continue;
+    var Middle := FShells[i].Middle;
+    if (Abs(Middle.X - AX) >= Reach) or (Abs(Middle.Y - AY) >= Reach) then
+      Continue;
+    AAt := Middle;
+    FShells[i].State := ssNone;
     Exit(True);
   end;
   Result := False;

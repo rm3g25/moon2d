@@ -2,7 +2,9 @@
   Tests.Orbs.Flock - what a flock does with the orbs it is given: keeps
   them in the owner's order, ages them tick by tick and lets each one go
   the way it ends - an implosion takes its time, a strike and a release
-  are at once, and the gone are dropped at the tick.
+  are at once, and the gone are dropped at the tick. An orb's way of a
+  tick runs from where the tick found it - where it was born, for a new
+  one - to where it is; a leap has no way, a door carries both ends.
 
   What a flock draws - the breath, the dust, the mark on a face, the two
   layers about the hero, what is drawn ahead between ticks - has no test
@@ -63,6 +65,12 @@ type
     procedure TestTickDropsOnlyTheGone;
     [Test]
     procedure TestShiftCarriesEveryOrbByTheStep;
+    [Test]
+    procedure TestTheWayRunsFromWhereTheTickFoundIt;
+    [Test]
+    procedure TestALeapHasNoWay;
+    [Test]
+    procedure TestShiftCarriesTheWaysStartToo;
     [Test]
     procedure TestClearEmptiesTheFlock;
   end;
@@ -303,6 +311,42 @@ begin
 
   ExpectAt(Near, -502, 52);
   ExpectAt(Far, -212, 182);
+end;
+
+procedure TOrbFlockTests.TestTheWayRunsFromWhereTheTickFoundIt;
+begin
+  var Orb := AddOrbAt(10, 20);
+
+  Orb.MoveTo(30, 40);
+  Assert.AreEqual(10.0, Double(Orb.LastX), 0.001, 'Born there');
+  Assert.AreEqual(20.0, Double(Orb.LastY), 0.001, 'Born there');
+
+  FFlock.Tick;
+  Orb.MoveTo(50, 45);
+  Assert.AreEqual(30.0, Double(Orb.LastX), 0.001, 'Where the tick found it');
+  Assert.AreEqual(40.0, Double(Orb.LastY), 0.001, 'Where the tick found it');
+end;
+
+procedure TOrbFlockTests.TestALeapHasNoWay;
+begin
+  var Orb := AddOrbAt(10, 20);
+
+  FFlock.Tick;
+  Orb.MoveTo(300, 200);
+  Orb.Arrive;
+
+  Assert.AreEqual(300.0, Double(Orb.LastX), 0.001);
+  Assert.AreEqual(200.0, Double(Orb.LastY), 0.001);
+end;
+
+procedure TOrbFlockTests.TestShiftCarriesTheWaysStartToo;
+begin
+  var Orb := AddOrbAt(10, 20);
+
+  FFlock.Shift(-512, 32);
+
+  Assert.AreEqual(-502.0, Double(Orb.LastX), 0.001);
+  Assert.AreEqual(52.0, Double(Orb.LastY), 0.001);
 end;
 
 procedure TOrbFlockTests.TestClearEmptiesTheFlock;
