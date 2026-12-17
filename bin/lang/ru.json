@@ -29,6 +29,7 @@
   "bonusExplosion": "Взрыв",
   "bonusAwardFmt": "БОНУС: %s",
   "brokeThrough": "Вы закрыли прорыв!",
+  "waveClearedFmt": "ВОЛНА ПРОЙДЕНА +%d",
   "bonusHudHint": "Правая кнопка мыши для активации",
   "bonusWaitsFmt": "БОНУС ЖДЁТ: %s",
   "bonusSavedFmt": "БОНУС СПАС ВАС: %s",

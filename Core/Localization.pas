@@ -82,6 +82,8 @@ const
   SBonusExplosion = 'bonusExplosion';
   SBonusAwardFmt = 'bonusAwardFmt';
   SBrokeThrough = 'brokeThrough';
+  // An act of the gravel trial cleared, with the points it pays
+  SWaveClearedFmt = 'waveClearedFmt';
   SBonusHudHint = 'bonusHudHint';
   // A reward held while the hero is near death, named again
   SBonusWaitsFmt = 'bonusWaitsFmt';
@@ -209,7 +211,8 @@ const
     SPressAnyKey, SEvolution, SIceForm, SIceFormPerk, SMoonForm,
     SMoonFormPerk, SIceRegen,
     SBonusHealth, SBonusFireRain, SBonusAura, SBonusExplosion,
-    SBonusAwardFmt, SBrokeThrough, SBonusHudHint, SBonusWaitsFmt, STerminalHeader,
+    SBonusAwardFmt, SBrokeThrough, SWaveClearedFmt, SBonusHudHint,
+    SBonusWaitsFmt, STerminalHeader,
     SBonusSavedFmt, SBriefingHeader, SStrikeWhatGlows, SHullArmour,
     SMainTitle, SSaves, SNewCampaign, SResume, SFullscreen,
     SCredits, SQuit, SBack, SPilotName, SPilotNameHint, SCampaignStart,

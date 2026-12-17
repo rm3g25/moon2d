@@ -29,6 +29,7 @@
   "bonusExplosion": "Explosion",
   "bonusAwardFmt": "BONUS: %s",
   "brokeThrough": "You sealed the breach!",
+  "waveClearedFmt": "WAVE CLEARED +%d",
   "bonusHudHint": "Right mouse button to activate",
   "bonusWaitsFmt": "BONUS WAITING: %s",
   "bonusSavedFmt": "THE BONUS SAVED YOU: %s",

@@ -320,6 +320,9 @@ type
     FWaveBank: string;
     // The trial of the screen is won: the events of the end wait for it
     FTrialDone: Boolean;
+    // Ticks the roulette waits for the breakthrough's caption to be read:
+    // a reward the last act bought would put it out the very next tick
+    FRouletteHeld: Integer;
     // An event has opened the door the level shuts on the hero's screen;
     // a new screen, a restart and a new level shut it again
     FDoorOpened: Boolean;
@@ -430,7 +433,9 @@ type
     procedure FireTriggersOf(AIndex, AScreen: Integer;
       AGrades: TDifficultyGrades; const ATriggers: TEntityTriggers);
     procedure TickGravelAttack;
-    procedure CelebrateBreakthrough;
+    procedure CelebrateBreakthrough(const ANote: string = '');
+    procedure PayActCleared(AFinished: Boolean);
+    procedure PayFeat(AX, AY: Double);
     procedure PlayVictoryTrack;
     procedure StopVictoryTrack;
     function LetDownFromSky(const AMonsterId: string;
@@ -605,7 +610,7 @@ type
     function MatterAround: TMatter;
     function CreateOrbs: THeroOrbs;
     procedure CastAura;
-    procedure AwardRandomBonus;
+    procedure AwardRandomBonus(const ANote: string = '');
     procedure ActivateQueuedBonus;
     procedure AdvanceBriefing;
     procedure DrawHeroInShroud(AShake: TSdlPoint; ASlide, ALift,
@@ -915,6 +920,9 @@ const
   // The hull's lives grow slower with the grade than a monster's: the air
   // fight is long, and a death in it replays much of it
   HullLivesShare: array [TDifficulty] of Double = (1.0, 1.25, 1.5);
+  // An act of the gravel trial cleared and a head of the Ram killed pay
+  // this much: the easier the grade, the sooner a reward comes
+  FeatScore: array [TDifficulty] of Integer = (25, 15, 10);
   // The gravel trial ('Атака грейвелов' of 2008).
   // FEMALES on purpose: patrolNoEdgeCheck walks off ledges, so they
   // descend and besiege the hero - edge-checked males would idle on the
@@ -1553,6 +1561,7 @@ begin
   FWaveMonster := '';
   FWaveBank := '';
   FTrialDone := False;
+  FRouletteHeld := 0;
   FDoorOpened := False;
   FPress.Shut;
   FSkyMonster := '';
@@ -2582,19 +2591,45 @@ begin
   begin
     FField.DepartGuests(FGravelScreen);
     FPress.Shut;
+    PayActCleared(Cue.Finished);
   end;
-  if not Cue.Finished then
-    Exit;
+end;
 
-  CelebrateBreakthrough;
+// An act cleared pays by the grade and says so in the headline. A reward
+// the points buy comes at once, the act's caption under its own; the
+// last act's caption goes under the breakthrough's, and the reward after
+// it is read.
+procedure TMoonGame.PayActCleared(AFinished: Boolean);
+begin
+  var Score := FeatScore[FDifficulty];
+  Inc(FScore, Score);
+  var Caption := Format(Tr(SWaveClearedFmt), [Score]);
+  if AFinished then
+  begin
+    FRouletteHeld := BigMessageTicks;
+    CelebrateBreakthrough(Caption);
+  end
+  else if (FScore >= BonusCost) and (FBonus = bkNone) then
+    AwardRandomBonus(Caption)
+  else
+    FMessages.ShowBig(Caption, BigMessageTicks);
+end;
+
+// A feat's points, with its '+N' rising from AX, AY, centred by its width
+procedure TMoonGame.PayFeat(AX, AY: Double);
+begin
+  var Score := FeatScore[FDifficulty];
+  Inc(FScore, Score);
+  var Reward := '+' + IntToStr(Score);
+  FMessages.AddScorePopup(Reward, AX - Length(Reward) * SmallAdvance / 2, AY);
 end;
 
 // The trial is won: the breakthrough's caption and ring, the suit off,
 // the victory track
-procedure TMoonGame.CelebrateBreakthrough;
+procedure TMoonGame.CelebrateBreakthrough(const ANote: string);
 begin
   FTrialDone := True;
-  FMessages.ShowBig(Tr(SBrokeThrough), BigMessageTicks);
+  FMessages.ShowBig(Tr(SBrokeThrough), BigMessageTicks, ANote);
   // The breakthrough shatter RINGS, unlike the silent level-complete
   // one: Snd_bottle right before the suit comes off, which is a ring of
   // orbs now, not the fan of 2008. The levelmass write before it
@@ -2884,7 +2919,8 @@ begin
   end;
 end;
 
-procedure TMoonGame.AwardRandomBonus;
+// ANote goes under the headline, unless the slot is still to be learned
+procedure TMoonGame.AwardRandomBonus(const ANote: string);
 begin
   // repeat Random(BonusCount+1) until <>0 of 2008 collapses to this -
   // same uniform pick over the real rewards, without the dice dance
@@ -2894,7 +2930,7 @@ begin
   FAudio.Play(BonusSoundFile);
   FAudio.Play(BonusSoundFile);
   FAudio.Play(BonusSoundFile);
-  var Note: string := '';
+  var Note := ANote;
   if not FBonusLearned then
     Note := Tr(SBonusHudHint);
   FMessages.ShowBig(Format(Tr(SBonusAwardFmt), [BonusDisplayName(FBonus)]),
@@ -4835,8 +4871,6 @@ end;
 // bullets are the monsters' own: they wound as theirs do, and the hero's
 // shots can meet them.
 procedure TMoonGame.TickRam;
-const
-  RamHeadScore = 25;
 begin
   var Target := Default(TRamTarget);
   Target.Alive := not FHero.Dead;
@@ -4947,11 +4981,7 @@ begin
       FEnergyGauge.Lift;
       NoteZoneReached;
     end;
-    Inc(FScore, RamHeadScore);
-    var Reward := '+' + IntToStr(RamHeadScore);
-    FMessages.AddScorePopup(Reward,
-      Cue.BlastAt.X - Length(Reward) * SmallAdvance / 2,
-      Cue.BlastAt.Y - SmallLineStep);
+    PayFeat(Cue.BlastAt.X, Cue.BlastAt.Y - SmallLineStep);
     FStoneTank.HeadDown(FOrbs.Energy);
     FExplosions.Detonate(Cue.BlastAt.X, Cue.BlastAt.Y, ekMachine);
     if Cue.Shock then
@@ -6301,7 +6331,9 @@ begin
     end;
   end;
   // Enough points on the meter and an empty slot: the roulette spins (531)
-  if (FScore >= BonusCost) and (FBonus = bkNone) then
+  if FRouletteHeld > 0 then
+    Dec(FRouletteHeld)
+  else if (FScore >= BonusCost) and (FBonus = bkNone) then
     AwardRandomBonus;
   ActivateQueuedBonus;
 
