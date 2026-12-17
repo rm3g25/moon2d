@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{C3849A41-8E8C-4381-A567-303786D2BF50}</ProjectGuid>
         <MainSource>Moon2D.dpr</MainSource>

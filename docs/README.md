@@ -37,6 +37,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |
 | `selene-menu.md` | the menu moon becoming Selene; the texture is done |
 | `wad-packing.md` | one container for the resources |
+| `cinematics.md` | video played over the game with true transparency: the transmit-and-add frame, the player, the matte pipeline, the first subject (TEK-R1), the ways rejected |
 
 ## The mechanics
 

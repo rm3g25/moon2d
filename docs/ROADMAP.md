@@ -211,6 +211,9 @@ and the ideas below when a level asks for them.
 - **Selene in the menu** - `plans/selene-menu.md` (recorded 2026-09-30;
   the texture is done, the game code is not touched).
 - **One container for the resources** - `plans/wad-packing.md` (open).
+- **Cinematics: video played over the game** - `plans/cinematics.md`
+  (recorded 2026-12-17; the first subject is the death of TEK-R1, the
+  stand comes before any game code).
 
 ## The phases (the long view)
 
