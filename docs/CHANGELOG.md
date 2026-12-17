@@ -7,6 +7,15 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-17: **3.0.146 - points for the gravel acts.** Each act of the
+gravel trial cleared pays 25 on normal, 15 on hard, 10 on wild and says
+so in the headline, "ВОЛНА ПРОЙДЕНА +25" (the last one under the
+breakthrough's caption); a reward the act's points buy comes at once,
+the act's caption under "БОНУС" (`arena-2.md`, "Points for the acts"); a head of the
+Ram pays by the same table now - it paid 25 on every grade
+(`arena-3/ram.md`, "Points for the heads"). No tests: the pay is one
+`Inc` in `TMoonGame`.
+
 2026-12-17: **3.0.145 - the moon orbs past the stone.** A dark orb is
 as big as an ice orb to the eye now (the halo 11, the rim 3.8, the black
 body 2.9; the rim was 9.2), the orb launcher's shot a rim of 5.4 (was

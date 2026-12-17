@@ -1,6 +1,9 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-17: **3.0.145 - the moon orbs past the stone**: the
+Status at 2026-12-17: **3.0.146 - points for the gravel acts**: an act
+of the gravel trial cleared and a head of the Ram pay 25/15/10 by the
+grade (`arena-2.md`, "Points for the acts"). Before it, **3.0.145 - the
+moon orbs past the stone**: the
 dark orb down to an ice orb's size, the aura and the rain of moon orbs
 from the stone on, the explosion bonus flown as moon orbs, the orbs
 wounding the Ram's heads and its hot parts aloft, the shells and bombs

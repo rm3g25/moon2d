@@ -260,6 +260,7 @@ Each head of the Ram that dies pays 25 points: the hunter, the sweeper, the bunk
 - Not done: the roulette giving only health after the second head, and a reward in the slot turning into health. The handoff of 3.0.139 had them as decided; the author took them back before the code - the points only.
 - No tests: the pay is one `Inc` in `TMoonGame`, nothing pure to lift out. By eye: O wounds a head by a third (three presses a head), the score is in the HUD.
 - First guesses for the live run: the `+25` reads over the blast; 75 for the three heads is not too much against the roulette.
+- 3.0.146: the pay goes by the grade - 25 on normal, 15 on hard, 10 on wild (`FeatScore`, `PayFeat`, shared with the acts of the gravel trial, `arena-2.md`, "Points for the acts"); 75 at most on normal, 45 on hard, 30 on wild.
 
 ### The cap on its wounds (3.0.145)
 The explosion bonus, flown as moon orbs past the stone, took too much of a head and of the hull at once. As the disc boss of arena 1 (`damageCap` in monsters.json, `Monsters.Damage`), the Ram now loses no more than `RamDamageCapShare` (0.1) of a head's full lives, or of the hull's, in any `RamDamageCapTicks` (33, a second), whatever strikes it - bullets, orbs, the rain, the fan. `TRam.CapDamage` and `THullLives.CapDamage`, set once by `TMoonGame`; the window is made anew for every head by its own lives, and for the hull at its arming.

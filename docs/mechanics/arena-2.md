@@ -46,6 +46,28 @@ Five arenas in one room: each act brings its own gravels (15 on normal, more on 
 - Pickups are excluded from the gate (AnyAliveOnScreen counts them now - an untaken medkit would hold an act forever).
 - Act 4 (decided 2026-10-13): two medkits, both riding carousel pads (a seat, as the barrels and betoners of screen 8), not teleported onto a bank - the crown sleeps in act 4, and a medkit on a pad that has to be caught on the fly is a reason to climb. The hero is worn by then and act 5 is chaos. The two sit on pads half a lap apart. The per-15-kills teleport goes on in act 4 too, onto the act 4 floor (decided at 4.3, see "Built at 4.3").
 
+## Points for the acts (3.0.146)
+Each act cleared pays points by the grade - 25 on normal, 15 on hard,
+10 on wild (`FeatScore`, shared with the Ram's heads) - six acts, the
+betoner wave too, so a trial pays up to 150 on normal: three turns of
+the roulette (50) besides the kills. `TMoonGame.TickGravelAttack` pays
+on the trial's `ActEnded` cue (`PayActCleared`) and says so in the
+headline: "ВОЛНА ПРОЙДЕНА +25" / "WAVE CLEARED +25" (`waveClearedFmt`).
+The last act's caption goes as the small note under "Вы закрыли прорыв!",
+which takes the headline (`CelebrateBreakthrough` takes the note). A
+death takes the score back with the restart, as a kill's. Part of the
+easing of the arena after the first outside player could not pass it.
+
+- A reward the act's points buy comes at once (`AwardRandomBonus` takes
+  a note): "БОНУС: ..." in the headline, the act's caption under it - the
+  roulette's own turn the next tick would put the act's headline out.
+  Until the slot is learned the note is the hint of the right button.
+- After the last act the roulette waits for the breakthrough's caption
+  to be read (`FRouletteHeld`, `BigMessageTicks` ticks); a restart drops
+  the wait.
+
+- No tests: one `Inc` in `TMoonGame`, as the heads' points.
+
 ## TEK cannons (stage 3)
 The room gets guns that do not aim. They sweep a whole level of the pyramid at once from both sides: the damage is unavoidable on that level, and the only way out is not to be on it.
 - **Whose.** TEK, not Selena: grey metal, gold trim (the colours of TEK, gold as their letters). The cannons are drawn from scratch in ChatGPT.
