@@ -7,6 +7,9 @@ is the death of the level 1 boss TEK-R1; the train crash of level 4
 transparency is accepted "for now" and is to be judged by a measurement
 on real footage - the stand of "Stages", stage 0.
 
+Since 2026-12-25 TEK-R1 is no longer a subject of this plan: its death is
+drawn by code (`mechanics/boss-1-death.md`).
+
 ## Why
 The game takes an object it already has - a boss, a wagon - and adds a
 cinematic event to it: the metal tears, the wagon is thrown up by its

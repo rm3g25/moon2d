@@ -7,6 +7,17 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-25: **3.0.147 - the bend and the pace.** The first stage of the
+death of TEK-R1 (`boss-1-death.md`), seen in play only by the debug key
+Q. The whole world under the HUD can be bent about a point: a well that
+draws the picture in and winds it, its fall, a wave going out and its echo
+(`Render.Bend`, new; `TFrameTarget.CloseBent`), by a clock that knows no
+boss (`Game.Upheaval`, new), which dims the world too and leaves it dark before
+the blow. The world has a pace now (`TGameApp.Pace`):
+on the crest of the wave the logic goes at 0.22 of its speed while the
+frames come as ever. Tests: `Tests.Render.Bend` (9),
+`Tests.Game.Upheaval` (11).
+
 2026-12-17: **3.0.146 - points for the gravel acts.** Each act of the
 gravel trial cleared pays 25 on normal, 15 on hard, 10 on wild and says
 so in the headline, "ВОЛНА ПРОЙДЕНА +25" (the last one under the

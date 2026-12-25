@@ -1670,6 +1670,49 @@ stand's `flareNow` and `drawFlare`, the sun at 288, 208 of a frame 512 by
 | `TestTheGhostsLieOnTheLineThroughTheMiddle` | their middles at 0.55, 1.35, 1.8 and 2.3 of the way from the sun to the frame's middle | the ghosts scatter |
 | `TestTheVeilIsTheBurstSquaredOverTheFrame` | at the peak 153 (0.6) from corner to corner of the frame; 0.3 s into the settling by the burst squared | the white hangs on, or covers a part of the frame |
 
+## The bend and the pace
+
+State: written, 20 tests (3.0.147, `docs/mechanics/boss-1-death.md`,
+stage 1). The texture and the drawing are the card's: a live run, the Q
+key.
+
+### Render.Bend
+
+Fixtures `TBendTests` and `TBendMeshTests` in
+`Tests\Render\Tests.Render.Bend.pas`: a frame 512 by 384, the numbers off
+the stand's own grid, its heart at 248, 120.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNothingBendsAStillFrame` | nothing set: still, a point shows itself; the echo alone: not still | a still world goes through the texture every frame, or the echo is cut |
+| `TestTheWellDrawsInAndWindsAsTheStand` | half deep and at its full, near and far | the well's strength or its winding is changed |
+| `TestTheFallPullsThePictureInAsTheStand` | half fallen, near and far | the fall pushes out, or stops easing the well |
+| `TestTheWavePushesAsTheStand` | 0.3 s after the blow, behind the wave and before it | the wave pulls where it should push, or the echo is lost |
+| `TestTheEdgesStandWhateverBends` | a point of each side shows itself | the bare background comes in at the edge |
+| `TestNoPointLooksPastTheFrame` | a heart in the corner and a wave ten times too high: every point inside | the texture's margin is shown |
+| `TestTheGridCoversTheFrame` | from corner to corner; still, it shows its own place | a strip of the window is left bare |
+| `TestItLooksWhereTheFrameLiesInItsTexture` | a frame in a part of its texture | the texture's margin squeezes the picture |
+| `TestEveryIndexIsACorner` | the last corner used, none past it | the card reads past the vertices |
+
+### Game.Upheaval
+
+Fixture `TUpheavalTests` in `Tests\Game\Tests.Game.Upheaval.pas`: a plan
+of whole seconds, 2, 1, 1 and 1.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestIdleItBendsNothingAndKeepsThePace` | never started: still, pace 1, no blow | the game is bent or slow from its start |
+| `TestTheWellGathersHoldsAndFalls` | half deep halfway, held at its full, half fallen | a stage is skipped or runs into the next |
+| `TestNothingBendsInTheDark` | still, and running | the well hangs on in the dark |
+| `TestTheLightGoesDeeperStageByStage` | none idle, 0.31 half gathered, 0.62 held, over 0.7 half fallen, 0.93 in the dark | the dark is lost, or comes before its stage |
+| `TestTheBlowGivesTheLightBack` | two ticks after the blow: full light | the wave rolls through a dark world |
+| `TestTheBlowIsToldOnce` | on its tick, not before, not after | the blow is missed, or shakes the screen every tick |
+| `TestTheEchoComesAfterTheWave` | later, behind it, both going out | the two run together |
+| `TestOnlyTheCrestSlowsTheWorld` | full pace at the blow, under 0.25 four ticks on, full again at ten | the world stays slow |
+| `TestItEndsByItself` | 4 s after the blow: over, still | the world goes through the texture for good |
+| `TestAClearEndsItAtOnce` | cleared on the crest: still, pace 1 | a death on the crest leaves the game slow |
+| `TestAPlanOfNoLengthStrikesOnTheFirstTick` | struck at once | a blow with nothing before it is never told |
+
 ## The frame's target
 
 State: written, 10 tests (after 3.0.131 and 3.0.134, `docs/mechanics/finale-flight.md`,

@@ -37,7 +37,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |
 | `selene-menu.md` | the menu moon becoming Selene; the texture is done |
 | `wad-packing.md` | one container for the resources |
-| `cinematics.md` | video played over the game with true transparency: the transmit-and-add frame, the player, the matte pipeline, the first subject (TEK-R1), the ways rejected |
+| `cinematics.md` | video played over the game with true transparency: the transmit-and-add frame, the player, the matte pipeline, the ways rejected; TEK-R1 has left it for code (`mechanics/boss-1-death.md`) |
 
 ## The mechanics
 
@@ -49,6 +49,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached, the zone snapshots |
 | `bonus-level.md` | the bonus level: a level outside the campaign in art of its own - the room narrower than the screen, the level's own hero, monsters out of one set |
 | `boss-1.md` | the level 1 boss TEK-R1 in HD, its pilot, the damage ceiling |
+| `boss-1-death.md` | the death of TEK-R1 drawn by code: the scene, the bend of the whole frame, the pace of the world |
 | `chase-backdrop.md` | the far plane of arena 3's chase: the city in the crater, its dome frames, its life, the farm; the stand and the art pipeline |
 | `engine.md` | the frame: window, frame and screen, shake, settings, unit folders, draw batching, system requirements |
 | `fans.md` | the `fan` dynamics |

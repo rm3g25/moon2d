@@ -21,6 +21,9 @@
   the frame as it is, and the frame goes through it level: the layers
   still move, the bank is not played.
 
+  A frame may come to the window bent instead (Render.Bend): opened level,
+  it is shown by a grid of triangles that look a little aside.
+
   Deliberately not here: what is drawn, and the HUD - that goes to the
   window after Close and stands level whatever the bank.
 
@@ -32,7 +35,7 @@ unit Render.Target;
 interface
 
 uses
-  Sdl2.Core;
+  Sdl2.Core, Render.Bend;
 
 type
   // How a frame comes to the window: Width by Height units, grown Cover
@@ -85,6 +88,8 @@ type
     // The window is on the receiving end again, as it was, and the frame
     // is on it, lowered and banked
     procedure Close;
+    // The same for a frame opened unbanked and not lowered, and bent
+    procedure CloseBent(const AMesh: TBendMesh; const ABend: TBend);
     // Where a point of the frame, units, stands on the window after the
     // last Close
     function ScreenPoint(AX, AY: Single): TSdlFPoint;
@@ -264,6 +269,25 @@ begin
   SDL_RenderCopyExF(FRenderer, FTexture, nil, @Place, FBankDegrees, @Pivot,
     SdlFlipNone);
   SDL_RenderSetScale(FRenderer, FWindowScale, FWindowScale);
+end;
+
+procedure TFrameTarget.CloseBent(const AMesh: TBendMesh; const ABend: TBend);
+var
+  Sheet: TSdlFRect;
+begin
+  SDL_SetRenderTarget(FRenderer, nil);
+
+  Sheet.X := FPlace.X / FTextureSize.X;
+  Sheet.Y := FPlace.Y / FTextureSize.Y;
+  Sheet.W := FUnits.X * FScale / FTextureSize.X;
+  Sheet.H := FUnits.Y * FScale / FTextureSize.Y;
+  AMesh.Place(ABend, Sheet);
+
+  var Vertices := AMesh.Vertices;
+  var Indices := AMesh.Indices;
+  SDL_SetTextureScaleMode(FTexture, SdlScaleModeLinear);
+  SDL_RenderGeometry(FRenderer, FTexture, @Vertices[0], Length(Vertices),
+    @Indices[0], Length(Indices));
 end;
 
 // What a lowered frame bares on the window is the background, as the

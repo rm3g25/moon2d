@@ -24,7 +24,7 @@ uses
   Levels.FarPlane, Levels.Zones,
   Render.Tiles, Render.Objects, Effects.Debris, Render.Dynamics, Render.Shake, Hero,
   Bullets, Monsters, Monsters.Pilot, Pads.Shelf, Pads.World, Pads.Drift, Pads.Arena,
-  Render.Font, Render.Target, Render.Flare,
+  Render.Font, Render.Target, Render.Bend, Render.Flare,
   Hud.Briefing, Hud.Messages, Render.Brush, Hud.Vitals, Game.Bonus, Localization,
   Game.Henshin, Game.Shroud, Game.Uptake, Game.Sphere, Game.Trial, Game.Press,
   Game.Arrivals, Game.Cannons, Game.Ram, Game.Wrecks, Game.Capsules,
@@ -34,7 +34,7 @@ uses
   Game.Impacts, Game.Eclipse, Game.Throw, Game.Hoist, Game.OrbLauncher,
   Game.HullLives, Game.Road, Game.Barge, Game.Flock, Game.Magnet, Game.Pieces,
   Game.BargeFire, Game.Charge, Game.Dive, Game.Ladder, Game.Breakup,
-  Game.Wreckage, Game.Landing, Game.Gate, Game.Titles,
+  Game.Wreckage, Game.Landing, Game.Gate, Game.Titles, Game.Upheaval,
   Game.HeroOrbs, Orbs.Harvest, Orbs.Patterns, Orbs.Rite, Orbs.Burst,
   Orbs.Grip, Orbs.Shots,
   Events.Director, Scenes.Director, Hud.Charge,
@@ -145,6 +145,11 @@ type
     FFrameTarget: TFrameTarget;
     // The sun's flare over the frame of the flight, with the target
     FFlarePainter: TFlarePainter;
+    // The world shaken to its frame, and the texture and the grid it is
+    // bent through
+    FUpheaval: TUpheaval;
+    FBendTarget: TFrameTarget;
+    FBendMesh: TBendMesh;
 {$IFDEF DEBUGKEYS}
     FInspect: Boolean; // T: show tile name under cursor in the title
     FShowAtlas: Boolean; // F: raw font atlas (orientation check)
@@ -428,6 +433,7 @@ type
     procedure DumpLevelScreens;
     procedure DebugRebuildPads;
     procedure DebugRestorePads;
+    procedure DebugUpheave;
 {$ENDIF}
     procedure FireScreenTriggers;
     procedure FireTriggersOf(AIndex, AScreen: Integer;
@@ -620,6 +626,10 @@ type
     function HeroLiftAt(AAlpha: Single): Single;
     procedure DrawFarLayers(AAlpha: Double);
     procedure DrawPlayLayers(AAlpha: Double);
+    procedure DrawWorld(AAlpha: Double);
+    procedure DimBars(AGloom: Single);
+    procedure DrawGloom(AGloom: Single);
+    procedure TickUpheaval;
     procedure DrawHud(AAlpha: Double);
     procedure DrawFinale(AAlpha: Double);
     procedure DrawTitlesSky(AAlpha: Double);
@@ -662,6 +672,7 @@ type
     destructor Destroy; override;
     procedure Update(ADeltaSeconds: Double); override;
     procedure Render(ARenderer: PSdlRenderer; AAlpha: Double); override;
+    function Pace: Double; override;
     procedure HandleKey(AScancode: Integer; AAction: TKeyAction;
       AIsRepeat: Boolean); override;
     procedure HandleTextInput(const AText: string); override;
@@ -685,6 +696,8 @@ const
   // The sky of the titles' flight: what the frame bares lowered by the
   // pitch
   FlightSky: TSdlColor = (R: 0; G: 0; B: 0; A: 255);
+  Unbanked = 0.0; // degrees
+  NoDrop = 0.0; // units
 
   SoundsDir = 'sounds';
   MusicDir = 'music';
@@ -999,6 +1012,7 @@ const
   ScancodeN = 17; // cycle the font filtering (redrawn atlas only)
   ScancodeO = 18; // a third of the lives of the Ram's head at once
   ScancodeP = 19; // every screen's tiles as pictures, for repainting
+  ScancodeQ = 20; // the world bent and struck about the crosshair
   ScancodeR = 21; // rebuild the pad group of the hero's screen
   ScancodeT = 23; // tile inspector in the window title
   ScancodeU = 24; // the burst at once in the moon's look: no rite, no suit
@@ -1101,6 +1115,9 @@ begin
   FMessages := TMessageBoard.Create(FFont, ARenderer, FrameWidth);
   FBriefing := THudBriefing.Create(FFont, ARenderer, FrameWidth);
   FShake := TScreenShake.Create;
+  FUpheaval := TUpheaval.Create;
+  FBendTarget := TFrameTarget.Create(ARenderer, FrameWidth, FrameHeight, Unbanked);
+  FBendMesh := TBendMesh.Create(FrameWidth, FrameHeight);
   FExplosions := TExplosions.Create(ARenderer, SolidUnderPoint,
     EchoAftershock);
   FBlasts := TObjectList<TBlast>.Create(True);
@@ -1192,6 +1209,9 @@ begin
   FHullBar.Free;
   FGoRight.Free;
   FEnergyGauge.Free;
+  FBendMesh.Free;
+  FBendTarget.Free;
+  FUpheaval.Free;
   FShake.Free;
   FOrbs.Free;
   FImpacts.Free;
@@ -1525,6 +1545,7 @@ begin
     FLevel.Dynamics, Cues);
 
   FMonsterBullets.Clear;
+  FUpheaval.Clear;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -2106,6 +2127,7 @@ procedure TMoonGame.ArriveOnScreen;
 begin
   FCheckpointX := FHero.X;
   FCheckpointY := FHero.Y;
+  FUpheaval.Clear;
   FOrbs.Arrive;
   FHero.Bullets.Clear;
   FOrbShots.Clear;
@@ -3680,6 +3702,7 @@ begin
   FDynamics.Reseat;
   FHero.Bullets.Clear;
   FMonsterBullets.Clear;
+  FUpheaval.Clear;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -6317,6 +6340,7 @@ begin
   else if FVictoryLeft > 0 then
     FVictoryLeft := 0;
   FShake.Tick; // before the level switch: the boss's blast rides the walk-out
+  TickUpheaval;
   // 'if EndLev then ToEndLev--' (moon.dpr 525-528): the level is won,
   // the hero lingers; when the timer dries up the campaign moves on.
   // Everything below touches the OLD level's objects - hence the hard
@@ -6570,8 +6594,7 @@ begin
       DrawEnding(AAlpha);
     gsPlaying:
       begin
-        DrawFarLayers(AAlpha);
-        DrawPlayLayers(AAlpha);
+        DrawWorld(AAlpha);
         DrawHud(AAlpha);
       end;
     gsFinale:
@@ -6579,6 +6602,60 @@ begin
   end;
 
   DrawAtlasOverlay;
+end;
+
+// The bars beside the frame lose their light with it: left as they are,
+// they would be the brightest thing on a dark window
+procedure TMoonGame.DimBars(AGloom: Single);
+begin
+  var Left: Single := 1 - AGloom;
+  SDL_SetRenderDrawColor(FRenderer, Round(FrameBackground.R * Left),
+    Round(FrameBackground.G * Left), Round(FrameBackground.B * Left),
+    FrameBackground.A);
+  SDL_RenderClear(FRenderer);
+end;
+
+procedure TMoonGame.DrawGloom(AGloom: Single);
+begin
+  SDL_SetRenderDrawBlendMode(FRenderer, SdlBlendModeBlend);
+  SDL_SetRenderDrawColor(FRenderer, 0, 0, 0, Round(255 * AGloom));
+  SDL_RenderFillRectF(FRenderer, nil);
+end;
+
+// The world under the HUD: straight to the window, or through a texture
+// while something bends it. With no texture it is drawn unbent
+procedure TMoonGame.DrawWorld(AAlpha: Double);
+begin
+  var Gloom := FUpheaval.GloomAt(AAlpha);
+  if Gloom > 0 then
+    DimBars(Gloom);
+
+  var Bend := FUpheaval.BendAt(AAlpha);
+  var Bent := not Bend.Still and
+    FBendTarget.Open(Unbanked, NoDrop, FrameBackground);
+  DrawFarLayers(AAlpha);
+  DrawPlayLayers(AAlpha);
+  if Bent then
+    FBendTarget.CloseBent(FBendMesh, Bend);
+
+  if Gloom > 0 then
+    DrawGloom(Gloom);
+end;
+
+// Only the played world slows: the menu keeps its own time
+function TMoonGame.Pace: Double;
+begin
+  if FState = gsPlaying then
+    Result := FUpheaval.Pace
+  else
+    Result := inherited Pace;
+end;
+
+procedure TMoonGame.TickUpheaval;
+begin
+  FUpheaval.Tick;
+  if FUpheaval.Struck then
+    FShake.AddTrauma(BossBlastTrauma);
 end;
 
 // Held in the throw, he sways: drawn by it, as a deck lifts him
@@ -7293,6 +7370,18 @@ begin
     if Group.Screen = FHero.Screen then
       FPads.RequestRestore(Group.Tag, HeroRides, nil, CalmPace);
 end;
+
+// Q: the frame drawn in about the crosshair, dropped and struck, with the
+// stages of the disc's death - too far to tune against
+procedure TMoonGame.DebugUpheave;
+const
+  Plan: TUpheavalPlan = (Gather: 1.75; Hold: 0.4; Fall: 0.27; Dark: 0.44);
+begin
+  var Heart: TSdlFPoint;
+  Heart.X := FMouseGX;
+  Heart.Y := FMouseGY;
+  FUpheaval.Start(Heart, Plan);
+end;
 {$ENDIF} // DEBUGKEYS
 
 // Z: where the titles' flight is, in the corner of the frame it is judged
@@ -7409,6 +7498,8 @@ begin
       DebugRebuildPads;
     ScancodeY:
       DebugRestorePads;
+    ScancodeQ:
+      DebugUpheave;
     ScancodeX:
       // Two minutes of the titles pass before their flight - too long to
       // tune against

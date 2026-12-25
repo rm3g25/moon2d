@@ -35,6 +35,10 @@ type
     // interpolating rendered positions between two known logic states.
     procedure Render(ARenderer: PSdlRenderer; AAlpha: Double);
       virtual; abstract;
+    // How many seconds of the world pass in one of the clock's: below 1
+    // the logic ticks come further apart. Asked once a frame; the frames
+    // themselves come as fast as ever
+    function Pace: Double; virtual;
     procedure HandleKey(AScancode: Integer; AAction: TKeyAction;
       AIsRepeat: Boolean); virtual;
     // What a key typed, as the keyboard layout has it - for a field to
@@ -91,6 +95,11 @@ const
 // ---------------------------------------------------------------------------
 // TGameApp
 // ---------------------------------------------------------------------------
+
+function TGameApp.Pace: Double;
+begin
+  Result := 1;
+end;
 
 procedure TGameApp.HandleKey(AScancode: Integer; AAction: TKeyAction;
   AIsRepeat: Boolean);
@@ -365,7 +374,7 @@ begin
 
       PumpEvents(AApp);
 
-      Accumulator := Accumulator + FrameSeconds;
+      Accumulator := Accumulator + FrameSeconds * AApp.Pace;
       while Accumulator >= FixedDelta do
       begin
         AApp.Update(FixedDelta);

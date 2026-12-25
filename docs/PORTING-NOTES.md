@@ -1,6 +1,9 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-17: **3.0.146 - points for the gravel acts**: an act
+Status at 2026-12-25: **3.0.147 - the bend and the pace**: stage 1 of the
+death of TEK-R1 drawn by code (`boss-1-death.md`) - the frame bent about a
+point and the world slowed, seen by the debug key Q; next - stage 2, the
+disc itself. Before it, **3.0.146 - points for the gravel acts**: an act
 of the gravel trial cleared and a head of the Ram pay 25/15/10 by the
 grade (`arena-2.md`, "Points for the acts"). Before it, **3.0.145 - the
 moon orbs past the stone**: the
@@ -90,7 +93,8 @@ about responsibility, not paths.
 | Moon2D.dpr | Startup: config, language, the search for level*.json (DiscoverLevels by LevelFilePattern from Game.Moon), their zones (CollectZones, 3.0.143), the monster registry, the SDL host, the game; a startup error goes to a message box. The uses clause with paths is the manifest of the project's units: a new unit goes here and into the dproj |
 | Game.Moon | TMoonGame - the game the program runs (moved out of Moon2D.dpr word for word on 2026-10-25, before stage 8 of arena 3): LoadLevel from the menu assembles a level (sets, caches, renderers, field, HUD, event and scene directors; since 3.0.143 BuildLevel without the story, and the campaign: StartCampaign, EnterZone, WalkInto, NoteZoneReached on every arrival). TMoonGame: states gsMenu/gsIntro/gsPlaying/gsFinale/gsEnding (gsFinale, 3.0.132 - the titles' flight: the world ticks, the keys and the mouse are cut, no HUD; BeginFinale, DrawFinale through FFrameTarget; since 3.0.135 the stars after it, the world left behind, and gsEnding the last screen over the menu's sky - BeginEnding, DrawEnding, LeaveEndingForMenu, EndTitles), bullet collisions, contacts, checkpoints, monster events (the blast and the rage sound live here too), the gravel trial, the bonus slot, LocateParent for dynamics (a pad or a monster; a sleeping pad is not alive), SceneStage for scenes, the layer order of a frame, CreateHud - the corner HUDs and the rows over the figures anew for every level; the ceremony goes through FHenshin, the look of blasts through FExplosions |
 | Sdl2.Core | Minimal SDL2 bindings (window/render/events/mouse/textures) |
-| Game.Loop | TGameHost + fixed timestep (Gaffer), the TGameApp base |
+| Game.Loop | TGameHost + fixed timestep (Gaffer), the TGameApp base; Pace (3.0.147) - the world slowed against the wall clock, the frames not |
+| Game.Upheaval | The clock of a great death (3.0.147): gather, hold, fall, dark, the blow, the wave and its echo; the frame's bend and gloom, the world's pace, the blow told once. Draws nothing, knows no boss |
 | Game.Config | Two layers: the shipped bin\config.json (read only) and the player's %APPDATA%\Moon2D\settings.json (difficulty, language, full screen, the volumes, since 3.0.143 the campaign's slot - name and furthest zone; overrides key by key); tickRate=33 - the REAL rate of the original WM_Timer(20 ms) on a live Windows |
 | Render.Sprites | Texture cache from .mset sets (PNG; black color key by default, DisableColorKey and EnableLinearFilter for HD art; a name with its set, set:name), TAnimSet 8+8 from the set's sequences, TSpriteRenderer: Draw 32x32, DrawTile (a 64 px crop into a cell), DrawTurned - a fractional square with rotation and alpha. TileSize=32 UNITS and TileArtSize=64 PIXELS - do not mix them up |
 | Levels.Defs | level*.json: the grid, tiles + collisions (SolidAt), backdrops, the spriteSets/objectSets sets, static objects (Objects), dynamics (Dynamics, the list lives here), entities with overrides/triggers and a tag, events (Events), scenes (Scenes, 3.0.62), the entity shift shiftX (3.0.67), closed doors (shutDoors, DoorShutOn, 3.0.66 - the load rejects a door nothing opens, and an opening on an open screen); on load CheckEvents, CheckDynamics and CheckScenes reject a foreign screen, a tag and a parent with no carrier, a craft after its own child, a sleeping pad no scene wakes |
@@ -100,6 +104,7 @@ about responsibility, not paths.
 | Render.Tiles | Backdrop + tiles cropped 64 into a cell; DrawBackground/DrawTiles are public - the shake moves them apart |
 | Render.Shake | Screen shake: one trauma meter per game, three offset channels (world/hero/monsters). Render only, the logic does not see the offset |
 | Render.Target | The frame through a target texture (after 3.0.131): TFrameTarget - Open(bank, background), the drawing in the frame's units at the window's scale times the bank's growth (BankCover: 1.293 at 14 degrees of 4:3); ShiftLayers - a layer moved by whole pixels; Close - the texture on the window a texel to a pixel, turned about the frame's middle. A card that refuses the banked frame's size gets a texture for the frame level, and every bank is then played level. The titles' flight draws through it (3.0.132); since 3.0.134 Open(bank, drop, background) - the frame lowered by the pitch at the copy's pivot, its bared top cleared to the background on the window (ClearFramePlace); ScreenPoint, TFrameTurn.PointAt - where a point of the frame lands on the window |
+| Render.Bend | The frame bent about a point (3.0.147): TBend - the rule at one moment (the well, its fall, two waves; SeenAt - the point of the frame that shows at a point of it), TBendMesh - the grid that shows it. No SDL; drawn by TFrameTarget.CloseBent |
 | Render.Flare | The sun's flare of the titles (3.0.134), the stand's flareNow and drawFlare: FlareAt - the attack, the burst settling, the hold, none for the covered share of the sun; FlareMesh - the bloom, the streak, four ghosts and the veil, each radial gradient a fan of corners at its stops (no SDL); TFlarePainter - the mesh added on the window. Owned by Game.Moon, with the frame's target |
 | Render.Brush | The brush of panels drawn with primitives (HUD, difficulty cells in the menu), plus colour and chance (TRgb, Mix, TXorShift) for Render.Glow, Render.Globe, Render.Puff, Effects.Debris, the dynamics, the blasts, the boss disc and the menu sky: Fill/Glow/Frame/3x5 digits through SDL_RenderFillRectF, the health row cells (FullCell/EmptyCell/BonusCell), palette + HealthColor, the panel geometry 118x32, its own xorshift. Before the folder layout it was Hud.Draw; the class is still THudBrush; digits at any pixel size (DrawNumber/NumberWidth with APixel, 3.0.70 - the number in the charge disc) |
 | Hud.Vitals | Health: THudVitals - the heart monitor (a row of 5 norm cells + the light-green bonus past the divider, the pulse by health); a wing on the right inside the panel frame (Wing, 3.0.70) - the form charge slot, drawn by Hud.Energy |
@@ -346,7 +351,9 @@ taking the suit off: the ring of orbs and its mercy (no suit needed), L
 - the suit's burst on the hero (no rite and no suit: the look, the
 world's freeze, the hits), U - the same burst in the moon's look. Pads:
 R - rebuild the group of pads on the hero's screen at once, Y - return
-it to its places from the level file. NumPad 4/6/8/2 and +/- - the
+it to its places from the level file. Q - the world bent about the
+crosshair and struck, the stages of the death of TEK-R1.
+NumPad 4/6/8/2 and +/- - the
 minigun muzzle tuner, NumPad 7/9/3/1 - the crosshair tuner (calibrated,
 kept in reserve), in the game O - a third of the lives of the Ram's head on the mast (and
 its share into the stone's tank), aloft the hull's lives down to the next

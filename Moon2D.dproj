@@ -207,6 +207,7 @@
         <DCCReference Include="Core\Effects.Debris.pas"/>
         <DCCReference Include="Core\Render.Dynamics.pas"/>
         <DCCReference Include="Core\Render.Shake.pas"/>
+        <DCCReference Include="Core\Render.Bend.pas"/>
         <DCCReference Include="Core\Render.Target.pas"/>
         <DCCReference Include="Core\Render.Flare.pas"/>
         <DCCReference Include="Game\Hero.pas"/>
@@ -271,6 +272,7 @@
         <DCCReference Include="Game\Game.Landing.pas"/>
         <DCCReference Include="Game\Game.Gate.pas"/>
         <DCCReference Include="Game\Game.Titles.pas"/>
+        <DCCReference Include="Game\Game.Upheaval.pas"/>
         <DCCReference Include="Game\Game.FarPlane.pas"/>
         <DCCReference Include="Game\Game.Fangs.pas"/>
         <DCCReference Include="Game\Game.Explosions.pas"/>

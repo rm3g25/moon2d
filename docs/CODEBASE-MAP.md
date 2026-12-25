@@ -870,7 +870,21 @@ offset per layer. Draw-side only: the world's arithmetic never sees it.
   here - what shakes how much is game-flow policy; this unit is the
   mechanism.
 
-### `Core/Render.Target.pas` (~310 lines, after 3.0.131, 3.0.134)
+### `Core/Render.Bend.pas` (~215 lines, 3.0.147)
+The frame bent about a point (`boss-1-death.md`, stage 1). No SDL.
+- **`TBend`** - the bend at one moment: `Heart`, `Well` and `Fall` 0..1,
+  `Waves` (`BendWaves` 2 of `TBendWave`: `Reach`, `Height`, `Width`).
+  `Still` - nothing bends; **`SeenAt(x, y, width, height)`** - the point
+  of the frame that shows at a point of it: the arrow from the heart
+  shortened and turned (`Turn`), eased to nothing over `EdgeHold` 26
+  units at the frame's edge.
+- **`TBendMesh`** - `Create(width, height)`: 72 by 54 cells, two
+  triangles each; `Place(bend, sheet)` - `sheet` is the frame's place in
+  its texture, in shares. `Vertices`, `Indices` go to
+  `SDL_RenderGeometry` (`TFrameTarget.CloseBent`).
+- Tests: `Tests.Render.Bend`.
+
+### `Core/Render.Target.pas` (~330 lines, after 3.0.131, 3.0.134, 3.0.147)
 A frame drawn into a target texture and put on the window turned: the
 bank of the titles' flight (`finale-flight.md`, "The spike of the target
 texture"). Knows nothing of what is drawn.
@@ -917,6 +931,9 @@ texture"). Knows nothing of what is drawn.
   **`TFrameTurn`** (`Width`, `Height`, `BankDegrees`, `Drop`, `Cover`)
   **`.PointAt`** - grown, lowered, turned clockwise about the middle, as
   SDL turns a copy and the stand's canvas its picture.
+- 3.0.147: **`CloseBent(mesh, bend)`** - in place of `Close` for a frame
+  opened level: it comes to the window through the grid of `Render.Bend`,
+  linear. `TMoonGame.DrawWorld` keeps a target of its own for it.
 - Tests: `Tests.Render.Target` (the growth, the turn of a point; the rest
   is the card's).
 
@@ -7126,6 +7143,23 @@ nothing. The lamp's rules know no SDL.
   steady.
 - Tests: `Tests.Game.Gate`.
 
+### `Game/Game.Upheaval.pas` (~225 lines, 3.0.147)
+The clock of a great death (`boss-1-death.md`, stage 1): draws nothing,
+knows no boss.
+- **`TUpheavalPlan`** - `Gather`, `Hold`, `Fall`, `Dark`, seconds;
+  `TillBlow`.
+- **`TUpheaval`** - `Start(heart, plan)`, `Tick`, `Clear`; `BendAt(alpha)`
+  - the frame's bend; `GloomAt(alpha)` - the light gone from it, 0..1;
+  `SinceBlow(alpha)` - below zero before the blow;
+  `Pace` - 0.22 from 0.08 to 0.2164 s after the blow, 1 at any other
+  time; `Struck` - the blow fell on this tick. Over by itself 3 s after
+  the blow.
+- `TMoonGame`: `TickUpheaval` (the shake of the blow), `DrawWorld`,
+  `DimBars` and `DrawGloom` (the dark, the bars beside the frame with it),
+  `Pace`; cleared on a restart, a level load and an arrival on a screen.
+  Started by the debug key Q alone so far.
+- Tests: `Tests.Game.Upheaval`.
+
 ### `Game/Game.Titles.pas` (~440 lines, 3.0.135)
 The titles over the picture the flight ends on
 (`docs/mechanics/finale-flight.md`, "The titles' head as built"): their
@@ -7797,7 +7831,9 @@ Host: window and renderer plus the fixed-timestep loop.
   (alpha = the interpolation fraction), `HandleKey/MouseMove/MouseButton`,
   `HandleMouseWheel(notches)` (3.0.142; `WheelNotches` undoes a flipped
   wheel), `HandleTextInput(text)` (3.0.143, `SdlEventTextInput`),
-  `RequestQuit` / `QuitRequested`.
+  `RequestQuit` / `QuitRequested`. `Pace` (3.0.147, 1 by default) - how
+  many seconds of the world pass in one of the clock's: `Run` feeds the
+  accumulator by it, so the ticks slow and the frames do not.
 - **`TGameHost`** - `Create(config, title)`: declares per-monitor DPI
   awareness before `SDL_Init`, creates the window and renderer (the D3D11
   hint lives here, and right after it `SDL_RENDER_BATCHING`: naming a

@@ -94,6 +94,7 @@ Tests\
     Tests.Game.Bonus.pas   what a spent reward leaves of the score: the cost off, never below zero
     Tests.Game.Shroud.pas
     Tests.Game.Trial.pas
+    Tests.Game.Upheaval.pas  the clock of a great death: its stages, the blow, the world's pace
     Tests.Game.Uptake.pas
   Hud\
     Tests.Hud.GoRight.pas
@@ -149,6 +150,7 @@ Tests\
                                  the farm's capsule among them
     Tests.Render.Target.pas      how many times a banked frame is grown to cover its place
     Tests.Render.Flare.pas       the sun's flare of the titles: its curve and its mesh
+    Tests.Render.Bend.pas        the frame bent about a point, by the stand's numbers, and its grid
   Scenes\
     Tests.Scenes.Director.pas
   Sprites\
