@@ -21,7 +21,7 @@ interface
 
 uses
   System.Generics.Collections, Sdl2.Core, Render.Brush, Monsters.Defs,
-  Effects.Sparks, Effects.Debris, Levels.Tint, Levels.Dynamics;
+  Effects.Sparks, Effects.Footing, Effects.Debris, Levels.Tint, Levels.Dynamics;
 
 type
   // The game's answer to an aftershock: its sound, its jolt
@@ -84,7 +84,7 @@ type
       AOrigin: TSdlPoint; AAlpha: Single);
   public
     constructor Create(ARenderer: PSdlRenderer; const AProbe: TSolidProbe;
-      const AEcho: TEchoAftershock);
+      const AFooting: TFooting; const AEcho: TEchoAftershock);
     destructor Destroy; override;
     // AX/AY - the heart of the blast, screen units; ekNone does nothing.
     // AShardLives - what a shard takes off a body it falls on; without
@@ -216,7 +216,8 @@ const
   SmokeSeedSalt = 0; // the plume's dice are the point's own
 
 constructor TExplosions.Create(ARenderer: PSdlRenderer;
-  const AProbe: TSolidProbe; const AEcho: TEchoAftershock);
+  const AProbe: TSolidProbe; const AFooting: TFooting;
+  const AEcho: TEchoAftershock);
 begin
   inherited Create;
   FEcho := AEcho;
@@ -225,7 +226,7 @@ begin
   FPlumes := TObjectList<TSmoke>.Create(True);
   FAftershocks := TList<TAftershock>.Create;
   FRandom.Seed := $4B61626F; // "Kabo"
-  FDebris := TDebrisField.Create(ARenderer, AProbe);
+  FDebris := TDebrisField.Create(ARenderer, AProbe, AFooting);
 end;
 
 destructor TExplosions.Destroy;

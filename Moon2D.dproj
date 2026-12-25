@@ -202,6 +202,7 @@
         <DCCReference Include="Core\Render.Puff.pas"/>
         <DCCReference Include="Core\Effects.Emitter.pas"/>
         <DCCReference Include="Core\Effects.Sparks.pas"/>
+        <DCCReference Include="Core\Effects.Footing.pas"/>
         <DCCReference Include="Core\Effects.Lightning.pas"/>
         <DCCReference Include="Core\Effects.Traces.pas"/>
         <DCCReference Include="Core\Effects.Debris.pas"/>

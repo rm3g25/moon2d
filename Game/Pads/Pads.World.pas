@@ -270,6 +270,7 @@ type
     procedure KnockOffset(out AX, AY: Double);
     function ComeShare: Double;
     function Coming: Boolean;
+    function PictureAngle(AAlpha: Single): Double;
     function Tilt(AAlpha: Single): Double;
     function GetRight: Double;
   public
@@ -348,6 +349,10 @@ type
     // AAlpha of the way from the last tick to this one: where a rider
     // standing there is drawn
     function HeelLift(AX: Double; AAlpha: Single): Double;
+    // How far under its place the picture's top is AX across, all that
+    // moves the picture and not the pad counted: the bob, the sag, the dip,
+    // the heel and the rock of a blow
+    function Sway(AX: Double; AAlpha: Single): Double;
     // Units a tick the heel slides a rider across, toward the low end
     function RiderSlide: Double;
     // The same, but it flies in to AX, AY from AFrom off its place - from
@@ -601,6 +606,12 @@ type
     // The deck the feet stood on a tick ago, which carries them this tick
     function DeckCarrying(AScreen: Integer; ALeft, ARight,
       AFeetY: Double): TPad;
+    // For what is a point and no body - a shard, the eye of the disc: the
+    // way of this tick of the deck it lay on a tick ago, and how far under
+    // its place the deck it lies on is drawn there. 0 with no deck
+    function CarryAt(AScreen: Integer; AX, AFeetY: Double): TSdlFPoint;
+    function SwayAt(AScreen: Integer; AX, AFeetY: Double;
+      AAlpha: Single): Double;
     // A deck the feet stood on a tick ago has gone from under them this
     // tick, and not by moving: a shelf has started into its wall
     function DeckWithdrawn(AScreen: Integer; ALeft, ARight,
@@ -1189,6 +1200,23 @@ begin
   Result := Across * Sin(Angle) + FPictureHeight / 2 * (1 - Cos(Angle));
 end;
 
+function TPad.Sway(AX: Double; AAlpha: Single): Double;
+begin
+  // The lift is told from the whole unit the riders stand on, the way
+  // between two ticks with it
+  var Fraction: Double := FTop - Round(FTop);
+  var Sunk: Double := Lift(AAlpha) - Fraction - Glide(AAlpha).Y;
+  var Angle: Double := DegToRad(PictureAngle(AAlpha));
+  var Across: Double := AX - (FLeft + FPlacement.Width / 2);
+  Result := Sunk + Across * Sin(Angle) + FPictureHeight / 2 * (1 - Cos(Angle));
+end;
+
+// Degrees clockwise
+function TPad.PictureAngle(AAlpha: Single): Double;
+begin
+  Result := Tilt(AAlpha) + FPlunge.Lean + FStray.Lean + HeelAt(AAlpha);
+end;
+
 function TPad.RiderSlide: Double;
 begin
   Result := HeelSlideGain * Sin(DegToRad(FHeel));
@@ -1436,8 +1464,7 @@ begin
     Texture := FFailLook.Texture;
   TintTexture(Texture, Round(FPlacement.Tint.R * Tone),
     Round(FPlacement.Tint.G * Tone), Round(FPlacement.Tint.B * Tone));
-  ASprites.DrawRectF(Texture, Dest, Tilt(AAlpha) + FPlunge.Lean + FStray.Lean +
-    HeelAt(AAlpha));
+  ASprites.DrawRectF(Texture, Dest, PictureAngle(AAlpha));
 end;
 
 // ---------------------------------------------------------------------------
@@ -1570,6 +1597,25 @@ begin
       Pad.DeckSpannedBefore(ALeft, ARight) then
       Exit(Pad);
   Result := nil;
+end;
+
+function TPadWorld.CarryAt(AScreen: Integer; AX, AFeetY: Double): TSdlFPoint;
+begin
+  Result := Default(TSdlFPoint);
+  var Deck := DeckCarrying(AScreen, AX, AX, AFeetY);
+  if Deck = nil then
+    Exit;
+  Result.X := Deck.MotionX;
+  Result.Y := Deck.Top - Deck.PrevTop;
+end;
+
+function TPadWorld.SwayAt(AScreen: Integer; AX, AFeetY: Double;
+  AAlpha: Single): Double;
+begin
+  var Deck := DeckUnder(AScreen, AX, AX, AFeetY);
+  if Deck = nil then
+    Exit(0);
+  Result := Deck.Sway(AX, AAlpha);
 end;
 
 function TPadWorld.DeckWithdrawn(AScreen: Integer; ALeft, ARight,

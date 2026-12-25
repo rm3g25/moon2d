@@ -5,9 +5,10 @@
   first wall they meet.
 
   The solid layer comes from the caller as a probe, so the unit knows no
-  level. The shard shapes are generated at startup, like the smoke
-  puffs: torn bits of sheet metal, white with the light in them, the
-  shape in alpha - the heat arrives at draw time as a color mod.
+  level; what a shard lies on may move, and it rides it (Effects.Footing).
+  The shard shapes are generated at startup, like the smoke puffs: torn
+  bits of sheet metal, white with the light in them, the shape in alpha -
+  the heat arrives at draw time as a color mod.
 
   A shard may be born live: it carries the lives it takes off a body
   until it strikes one or touches a floor. The field only carries the
@@ -23,7 +24,8 @@ unit Effects.Debris;
 interface
 
 uses
-  System.SysUtils, Sdl2.Core, Render.Brush, Effects.Sparks;
+  System.SysUtils, Sdl2.Core, Render.Brush, Effects.Sparks,
+  Effects.Footing;
 
 const
   ShardShapes = 4;
@@ -68,6 +70,7 @@ type
     TShard = record
       X, Y: Single; // the center, screen units
       SpeedX, SpeedY: Single; // units per tick
+      CarriedX, CarriedY: Single; // by what it lies on, this tick
       Angle, Spin: Single; // degrees, degrees per tick
       Size: Single;
       Shape: Integer;
@@ -81,6 +84,7 @@ type
   private
     FRenderer: PSdlRenderer;
     FProbe: TSolidProbe;
+    FFooting: TFooting;
     FShapes: array [0..ShardShapes - 1] of PSdlTexture;
     FGlow: PSdlTexture;
     FShards: TArray<TShard>;
@@ -101,11 +105,14 @@ type
     procedure FlyShard(var AShard: TShard);
     procedure LandShard(var AShard: TShard; AGroundY: Single);
     procedure SlideShard(var AShard: TShard);
+    procedure RideDeck(var AShard: TShard);
+    function LiesOnFloor(const AShard: TShard): Boolean;
     procedure DrawShard(const AShard: TShard; AOrigin: TSdlPoint;
       AAlpha: Single);
   public
-    // AProbe answers in screen units
-    constructor Create(ARenderer: PSdlRenderer; const AProbe: TSolidProbe);
+    // AProbe and AFooting answer in screen units
+    constructor Create(ARenderer: PSdlRenderer; const AProbe: TSolidProbe;
+      const AFooting: TFooting);
     destructor Destroy; override;
     // AX/AY - the heart of the blast, screen units; AShardLives - what
     // each shard takes off a body it strikes, 0 for decoration
@@ -327,11 +334,12 @@ end;
 // ---------------------------------------------------------------------------
 
 constructor TDebrisField.Create(ARenderer: PSdlRenderer;
-  const AProbe: TSolidProbe);
+  const AProbe: TSolidProbe; const AFooting: TFooting);
 begin
   inherited Create;
   FRenderer := ARenderer;
   FProbe := AProbe;
+  FFooting := AFooting;
   FRandom.Seed := $426F6F6D; // "Boom"
   SetLength(FShards, MaxShards);
   FSparks := TSparkField.Create(BlastSparkLook, StopsSpark, MaxSparks,
@@ -461,12 +469,40 @@ end;
 procedure TDebrisField.MoveShard(var AShard: TShard);
 begin
   Inc(AShard.Age);
+  AShard.CarriedX := 0;
+  AShard.CarriedY := 0;
+  if AShard.State <> ssFlying then
+    RideDeck(AShard);
   case AShard.State of
     ssFlying:
       FlyShard(AShard);
     ssSliding:
       SlideShard(AShard);
+    ssResting:
+      // What it lay on is gone: it falls, and will lie its time anew
+      if not LiesOnFloor(AShard) then
+        AShard.State := ssFlying;
   end;
+end;
+
+// Where a shard lying flat touches the floor
+function FeetOf(AY, ASize: Single): Single;
+begin
+  Result := AY + ASize * RestLift;
+end;
+
+procedure TDebrisField.RideDeck(var AShard: TShard);
+begin
+  var Way := FFooting.Carry(AShard.X, FeetOf(AShard.Y, AShard.Size));
+  AShard.CarriedX := Way.X;
+  AShard.CarriedY := Way.Y;
+  AShard.X := AShard.X + Way.X;
+  AShard.Y := AShard.Y + Way.Y;
+end;
+
+function TDebrisField.LiesOnFloor(const AShard: TShard): Boolean;
+begin
+  Result := FProbe(AShard.X, FeetOf(AShard.Y, AShard.Size) + FloorFeel);
 end;
 
 // One axis at a time: a wall turns X back, a floor or a ceiling Y - a
@@ -540,7 +576,7 @@ begin
   else
     AShard.X := NextX;
 
-  if not FProbe(AShard.X, AShard.Y + AShard.Size * RestLift + FloorFeel) then
+  if not LiesOnFloor(AShard) then
   begin
     AShard.State := ssFlying;
     Exit;
@@ -598,6 +634,14 @@ begin
   var Color := HeatColor(Cooling);
   var CenterX: Single := AOrigin.X + AShard.X + AShard.SpeedX * AAlpha;
   var CenterY: Single := AOrigin.Y + AShard.Y + AShard.SpeedY * AAlpha;
+  // Drawn where the deck under it is drawn: on its way between the ticks,
+  // and with its bob
+  if AShard.State <> ssFlying then
+  begin
+    CenterX := CenterX - AShard.CarriedX * (1 - AAlpha);
+    CenterY := CenterY - AShard.CarriedY * (1 - AAlpha) +
+      FFooting.Sway(AShard.X, FeetOf(AShard.Y, AShard.Size), AAlpha);
+  end;
 
   Dest.X := CenterX - AShard.Size / 2;
   Dest.Y := CenterY - AShard.Size / 2;

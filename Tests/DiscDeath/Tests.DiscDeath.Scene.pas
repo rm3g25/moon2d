@@ -22,7 +22,13 @@ type
   TDiscSceneTests = class
   private
     FScene: TDiscScene;
-    FFloorFrom, FFloorTill: Single; // solid from FloorY down between them
+    FFloorFrom, FFloorTill: Single; // solid from FFloorTop down between them
+    FFloorTop: Single;
+    FFloorWay: TSdlFPoint; // this tick
+    FFloorSway: Single;
+    function FloorCarry(AX, AFeetY: Single): TSdlFPoint;
+    function FloorSwayAt(AX, AFeetY, AAlpha: Single): Single;
+    procedure MoveFloor(AX, AY: Single);
     function Solid(AX, AY: Single): Boolean;
     procedure StartAt(ARate: Double);
     procedure TickTo(ASeconds: Double);
@@ -60,6 +66,12 @@ type
     [Test]
     procedure TestTheEyeOpensOnceAndGoesOut;
     [Test]
+    procedure TestTheEyeRidesWhatItLiesOn;
+    [Test]
+    procedure TestTheEyeIsDrawnWithTheBobOfWhatItLiesOn;
+    [Test]
+    procedure TestTheEyeFallsWhenItIsLeftWithNothing;
+    [Test]
     procedure TestOverAPitTheEyeIsGone;
     [Test]
     procedure TestAClearEndsItAtOnce;
@@ -68,7 +80,7 @@ type
 implementation
 
 uses
-  System.SysUtils, Game.Upheaval, DiscDeath.Space;
+  System.SysUtils, Effects.Footing, Game.Upheaval, DiscDeath.Space;
 
 const
   TicksPerSecond = 33;
@@ -94,10 +106,17 @@ begin
 end;
 
 procedure TDiscSceneTests.Setup;
+var
+  Footing: TFooting;
 begin
+  FFloorTop := FloorY;
+  FFloorWay := PointOf(0, 0);
+  FFloorSway := 0;
+  Footing.Carry := FloorCarry;
+  Footing.Sway := FloorSwayAt;
   FFloorFrom := 0;
   FFloorTill := 512;
-  FScene := TDiscScene.Create(Solid);
+  FScene := TDiscScene.Create(Solid, Footing);
 end;
 
 procedure TDiscSceneTests.TearDown;
@@ -107,7 +126,28 @@ end;
 
 function TDiscSceneTests.Solid(AX, AY: Single): Boolean;
 begin
-  Result := (AY >= FloorY) and (AX >= FFloorFrom) and (AX < FFloorTill);
+  Result := (AY >= FFloorTop) and (AX >= FFloorFrom) and (AX < FFloorTill);
+end;
+
+// The floor as a pad: it carries what stood on it a tick ago
+function TDiscSceneTests.FloorCarry(AX, AFeetY: Single): TSdlFPoint;
+const
+  StandSlack = 0.5;
+begin
+  Result := PointOf(0, 0);
+  if Abs(FFloorTop - FFloorWay.Y - AFeetY) < StandSlack then
+    Result := FFloorWay;
+end;
+
+function TDiscSceneTests.FloorSwayAt(AX, AFeetY, AAlpha: Single): Single;
+begin
+  Result := FFloorSway;
+end;
+
+procedure TDiscSceneTests.MoveFloor(AX, AY: Single);
+begin
+  FFloorWay := PointOf(AX, AY);
+  FFloorTop := FFloorTop + AY;
 end;
 
 procedure TDiscSceneTests.StartAt(ARate: Double);
@@ -350,6 +390,46 @@ begin
   Assert.IsTrue(Opens = 1, 'Once');
   Assert.IsTrue(FScene.EyeAt(0).Shown, 'The iron stays');
   Assert.IsTrue(FScene.EyeAt(0).Glow = 0, 'The light does not');
+end;
+
+procedure TDiscSceneTests.TestTheEyeRidesWhatItLiesOn;
+const
+  WayX = 1.5;
+  WayY = -2.25;
+  Ticks = 20;
+begin
+  StartAt(StandRate);
+  TickTo(Settled);
+  var Before: TEyeState := FScene.EyeAt(1);
+  for var i := 1 to Ticks do
+  begin
+    MoveFloor(WayX, WayY);
+    FScene.Tick(PointOf(HeroX, HeroY));
+  end;
+  var After: TEyeState := FScene.EyeAt(1);
+  Assert.IsTrue(Abs(After.X - Before.X - WayX * Ticks) < 0.01, 'Across with it');
+  Assert.IsTrue(Abs(After.Y - Before.Y - WayY * Ticks) < 0.01, 'And up with it');
+end;
+
+procedure TDiscSceneTests.TestTheEyeIsDrawnWithTheBobOfWhatItLiesOn;
+begin
+  StartAt(StandRate);
+  TickTo(Settled);
+  var Level: Double := FScene.EyeAt(0.5).Y;
+  FFloorSway := 1.25;
+  Assert.IsTrue(Abs(FScene.EyeAt(0.5).Y - Level - 1.25) < 0.001, 'As far down as the deck');
+  FScene.Tick(PointOf(HeroX, HeroY));
+  FFloorSway := 0;
+  Assert.IsTrue(Abs(FScene.EyeAt(0.5).Y - Level) < 0.001, 'Drawn only: it has not moved');
+end;
+
+procedure TDiscSceneTests.TestTheEyeFallsWhenItIsLeftWithNothing;
+begin
+  StartAt(StandRate);
+  TickTo(Settled);
+  FFloorTill := 0;
+  TickTo(Settled + 2);
+  Assert.IsTrue(FScene.EyeAt(0).Y > 384, 'Below the screen');
 end;
 
 procedure TDiscSceneTests.TestOverAPitTheEyeIsGone;

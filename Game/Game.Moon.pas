@@ -22,7 +22,8 @@ uses
   System.Generics.Collections, Sdl2.Core, Sprites.Sets, Game.Config, Game.Loop,
   Monsters.Defs, Render.Sprites, Levels.Defs, Levels.Events, Levels.Dynamics,
   Levels.FarPlane, Levels.Zones,
-  Render.Tiles, Render.Objects, Effects.Debris, Render.Dynamics, Render.Shake, Hero,
+  Render.Tiles, Render.Objects, Effects.Footing, Effects.Debris, Render.Dynamics,
+  Render.Shake, Hero,
   Bullets, Monsters, Monsters.Pilot, Pads.Shelf, Pads.World, Pads.Drift, Pads.Arena,
   Render.Font, Render.Target, Render.Bend, Render.Flare,
   Hud.Briefing, Hud.Messages, Render.Brush, Hud.Vitals, Game.Bonus, Localization,
@@ -610,6 +611,7 @@ type
       out AStand: TParentStand): Boolean;
     function SceneStage: TSceneStage;
     function SolidUnderPoint(AX, AY: Single): Boolean;
+    function PadFooting: TFooting;
     procedure EchoAftershock;
     procedure CureHero;
     procedure RemindOfBonus;
@@ -1137,12 +1139,12 @@ begin
   FBriefing := THudBriefing.Create(FFont, ARenderer, FrameWidth);
   FShake := TScreenShake.Create;
   FUpheaval := TUpheaval.Create;
-  FDiscScene := TDiscScene.Create(SolidUnderPoint);
+  FDiscScene := TDiscScene.Create(SolidUnderPoint, PadFooting);
   FDiscSound.Channel := -1;
   FBendTarget := TFrameTarget.Create(ARenderer, FrameWidth, FrameHeight, Unbanked);
   FBendMesh := TBendMesh.Create(FrameWidth, FrameHeight);
   FExplosions := TExplosions.Create(ARenderer, SolidUnderPoint,
-    EchoAftershock);
+    PadFooting, EchoAftershock);
   FBlasts := TObjectList<TBlast>.Create(True);
   FImpacts := TImpacts.Create(SolidUnderPoint);
   FArrivals := TArrivals.Create;
@@ -2868,6 +2870,21 @@ function TMoonGame.SolidUnderPoint(AX, AY: Single): Boolean;
 begin
   Result := FLevel.SolidAtPoint(FHero.Screen, AX, AY) or
     FPads.BodyAt(FHero.Screen, AX, AY);
+end;
+
+// The pads of the hero's screen under what falls on them
+function TMoonGame.PadFooting: TFooting;
+begin
+  Result.Carry :=
+    function(AX, AFeetY: Single): TSdlFPoint
+    begin
+      Result := FPads.CarryAt(FHero.Screen, AX, AFeetY);
+    end;
+  Result.Sway :=
+    function(AX, AFeetY, AAlpha: Single): Single
+    begin
+      Result := FPads.SwayAt(FHero.Screen, AX, AFeetY, AAlpha);
+    end;
 end;
 
 // bottle.wav is what a barrel dies with: the pops are barrel blasts
@@ -6392,7 +6409,6 @@ begin
     FVictoryLeft := 0;
   FShake.Tick; // before the level switch: the boss's blast rides the walk-out
   TickUpheaval;
-  TickDiscDeath;
   // 'if EndLev then ToEndLev--' (moon.dpr 525-528): the level is won,
   // the hero lingers; when the timer dries up the campaign moves on.
   // Everything below touches the OLD level's objects - hence the hard
@@ -6478,6 +6494,8 @@ begin
   // After the pads' tick, before the hero's: one gone from under him this
   // tick drops him
   KnockOffPads;
+  // After the pads: the eye rides the one it lies on
+  TickDiscDeath;
   if not WorldStands then
     TickShells(BeltWay);
   FHero.Tick;

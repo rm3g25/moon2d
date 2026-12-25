@@ -50,6 +50,7 @@ uses
   Render.Puff in 'Core\Render.Puff.pas',
   Effects.Emitter in 'Core\Effects.Emitter.pas',
   Effects.Sparks in 'Core\Effects.Sparks.pas',
+  Effects.Footing in 'Core\Effects.Footing.pas',
   Effects.Lightning in 'Core\Effects.Lightning.pas',
   Effects.Traces in 'Core\Effects.Traces.pas',
   Effects.Debris in 'Core\Effects.Debris.pas',

@@ -1,6 +1,6 @@
 # The death of TEK-R1
 
-Status: built (3.0.147, 3.0.148), to be judged live. The look was settled on a
+Status: built (3.0.147 - 3.0.149), judged live and taken. The look was settled on a
 stand, a page that draws the scene by the game's own means: triangles with
 a texture and a colour in each corner, blend or add, a render target. The
 stand is the reference, number for number: `tools/disc-death/stand`, open
@@ -101,6 +101,11 @@ the same picture.
 - The violet of the rock does not wake, the lamps of the pads do not fail.
 
 ## Journal
+
+### 3.0.149: the eye on a pad (2026-12-25)
+- The live run took the scene as it is and found one thing: what falls on
+  a pad did not bob with it. The eye and the shards of every blast ride it
+  now. The scene ticks after the pads for that.
 
 ### 3.0.148: the disc itself (2026-12-25)
 - The scene's units, the bend and the upheaval were built with Free Pascal

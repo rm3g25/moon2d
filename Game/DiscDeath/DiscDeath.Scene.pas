@@ -13,7 +13,8 @@
   It draws nothing (DiscDeath.Painter) and bends nothing: the game starts
   the upheaval (Game.Upheaval) when BendDue is told, and the two clocks go
   tick for tick from there. The eye is a body of its own: it falls to
-  whatever is solid under it, hops, and rolls off an edge; over a pit
+  whatever is solid under it, hops, rides it if it moves, and rolls off an
+  edge; over a pit
   there is nothing to catch it.
 
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
@@ -24,7 +25,8 @@ unit DiscDeath.Scene;
 interface
 
 uses
-  Sdl2.Core, Effects.Sparks, Game.Upheaval, DiscDeath.Space;
+  Sdl2.Core, Effects.Sparks, Effects.Footing,
+  Game.Upheaval, DiscDeath.Space;
 
 const
   // The scene's moments, seconds
@@ -76,6 +78,7 @@ type
     ColumnCount = 64;
   private
     FSolid: TSolidProbe;
+    FFooting: TFooting;
     FRunning: Boolean;
     FTicks: Integer;
     FHeart: TSdlFPoint;
@@ -100,18 +103,19 @@ type
     procedure MeasureGround;
     procedure DropEye;
     procedure TickEye;
+    procedure RideDeck;
     procedure MoveEye(ASeconds: Double);
     procedure LandEye;
     function EyeStands: Boolean;
     function EyeGlow(ANow: Double): Double;
   public
-    // ASolid - of the hero's screen, in screen units
-    constructor Create(const ASolid: TSolidProbe);
+    // ASolid, AFooting - of the hero's screen, in screen units
+    constructor Create(const ASolid: TSolidProbe; const AFooting: TFooting);
     // ASpin, ARate - the turn of the rim at the last shot, radians
     // clockwise and radians a tick
     procedure Start(const AHeart: TSdlFPoint; ASpin, ARate: Double);
     procedure Clear;
-    // Once per logic tick; AHero - his middle
+    // Once per logic tick, after the pads have moved; AHero - his middle
     procedure Tick(const AHero: TSdlFPoint);
     function Seconds(AAlpha: Single): Double;
     function StateAt(AAlpha: Single): TDiscState;
@@ -205,10 +209,12 @@ const
   LookOpens = 0.12;
   DyingLook = 0.55; // the light fails for the last of the look
 
-constructor TDiscScene.Create(const ASolid: TSolidProbe);
+constructor TDiscScene.Create(const ASolid: TSolidProbe;
+  const AFooting: TFooting);
 begin
   inherited Create;
   FSolid := ASolid;
+  FFooting := AFooting;
 end;
 
 procedure TDiscScene.Start(const AHeart: TSdlFPoint; ASpin, ARate: Double);
@@ -465,10 +471,23 @@ begin
   Result := FSolid(FEyeX, FEyeY + HubRadius + 0.5);
 end;
 
+// Lying or rolling, not in a hop: what it lies on takes it along
+procedure TDiscScene.RideDeck;
+begin
+  if FEyeSpeedY <> 0 then
+    Exit;
+  var Way: TSdlFPoint := FFooting.Carry(FEyeX, FEyeY + HubRadius);
+  FEyeX := FEyeX + Way.X;
+  FEyeY := FEyeY + Way.Y;
+end;
+
 procedure TDiscScene.LandEye;
+const
+  // Finer than what a deck takes for standing on it
+  UpStep = 0.25;
 begin
   while FSolid(FEyeX, FEyeY + HubRadius) do
-    FEyeY := FEyeY - 0.5;
+    FEyeY := FEyeY - UpStep;
   FEyeLands := FEyeSpeedY > LeastHop;
   FEyeSpeedY := -FEyeSpeedY * HopKeep;
   if Abs(FEyeSpeedY) < LeastHop then
@@ -509,6 +528,7 @@ begin
   FLastEyeTurn := FEyeTurn;
   if FEyeY > ScreenHeight + DiscSide then
     Exit;
+  RideDeck;
   for var i := 1 to EyeSteps do
     MoveEye(1 / (SceneTicksPerSecond * EyeSteps));
 
@@ -542,6 +562,8 @@ begin
     Exit;
   Result.X := Mixed(FLastEyeX, FEyeX, AAlpha);
   Result.Y := Mixed(FLastEyeY, FEyeY, AAlpha);
+  if FEyeSpeedY = 0 then
+    Result.Y := Result.Y + FFooting.Sway(FEyeX, FEyeY + HubRadius, AAlpha);
   Result.Turn := Mixed(FLastEyeTurn, FEyeTurn, AAlpha);
   Result.Glow := EyeGlow(Now);
 

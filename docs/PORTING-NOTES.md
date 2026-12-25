@@ -1,9 +1,11 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-25: **3.0.148 - the death of TEK-R1**: the boss of level
+Status at 2026-12-25: **3.0.149 - what falls on a pad rides it**: the
+shards of a blast and the eye of the disc. Before it, **3.0.148 - the death of TEK-R1**: the boss of level
 1 dies in a scene drawn live by code (`boss-1-death.md`) - the rings, the
 vortex, the blast through the bent frame, the eye that outlives them; the
-debug key Q strikes it down at once. Next - what the live run finds in it.
+debug key Q strikes it down at once; judged live and taken. An idea with
+no shape yet: the rage of the boss redone in the same style.
 Before it, **3.0.147 - the bend and the pace**: stage 1 of the same - the
 frame bent about a point and the world slowed. Before it, **3.0.146 - points for the gravel acts**: an act
 of the gravel trial cleared and a head of the Ram pay 25/15/10 by the
@@ -197,6 +199,7 @@ about responsibility, not paths.
 | Render.Puff | Smoke puffs in code: 4 shapes, white with the shape in alpha, normal blending, not additive; DrawPuff, DrawPuffRect (a puff into a rectangle, no rotation - the shroud's strips) |
 | Effects.Emitter | TParticleSwarm - a swarm of particles with no look: place, speed, spin, life, friction and thrust; the owner spawns and draws them itself (smoke, for now) |
 | Effects.Sparks | The base sparks module: TSparkField - a field of sparks of one look (TSparkLook): flight, cooling, meeting a wall (past / dies / bounce at a cost of life), forks at the end of flight; solid through the TSolidProbe probe, the stroke texture comes with the drawing; pure decoration. Clients: the blast, TSparks, Game.Impacts |
+| Effects.Footing | What lies on something that moves (3.0.149): two references from the game, the way of the deck this tick and how far off its place it is drawn; for the shards and the eye of the disc |
 | Effects.Debris | What a blast throws: shards (fly, ring off walls, settle, cool, melt away) and sparks (an Effects.Sparks field); solid through the TSolidProbe probe; pure decoration |
 | Game.Explosions | TExplosions - the blast look by size (explosion in monsters.json): flash, fireball, shards, smoke plume, after-pops at the boss; Detonate. Look only: the wave wounds, Game.Blasts |
 | Game.Impacts | TImpacts - what a bullet knocks out of armour (material: metal): a flash, a fan of sparks along the ricochet, now and then a tracer; under heavy fire - thinner. TraceEntry / FaceFromCenter - the hit point and normal. Look only: damage, knockback and sound - in the dpr (SpendBullet, SoundArmorHit) |

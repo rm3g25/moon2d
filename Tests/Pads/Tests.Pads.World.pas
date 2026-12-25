@@ -69,6 +69,10 @@ type
     [Test]
     procedure TestCarriedPadGlidesBetweenTheTicks;
     [Test]
+    procedure TestCarriedPadTakesAPointOnItAlong;
+    [Test]
+    procedure TestARockedPadSwaysWhatLiesOnIt;
+    [Test]
     procedure TestLiftDrawsTheDeckInFractionsOfAUnit;
     [Test]
     procedure TestLevelTillHeeled;
@@ -431,6 +435,49 @@ begin
   Assert.AreEqual(0.0, Double(Pad.Glide(1).Y), UnitSlack, 'At this tick, down');
   Assert.AreEqual(Pad.Top - WayY / 2, Round(Pad.Top) + Pad.Lift(0.5), UnitSlack,
     'The deck drawn halfway between where it stood and stands');
+end;
+
+procedure TPadWorldTests.TestCarriedPadTakesAPointOnItAlong;
+const
+  WayX: Double = -2.0;
+  WayY: Double = 1.5;
+  CellAbove = 32;
+begin
+  var Pad := Sleeper;
+  Pad.Wake;
+  TickWorld(1);
+  var X: Double := Pad.Left + FeetInset;
+  var FeetY: Double := Pad.Top;
+  Pad.Carry(WayX, WayY);
+  TickWorld(1);
+  var Way := FWorld.CarryAt(Screen, X, FeetY);
+  Assert.IsTrue(Abs(Way.X - WayX) < UnitSlack, 'Across with the deck');
+  Assert.IsTrue(Abs(Way.Y - WayY) < UnitSlack, 'And down with it');
+  Assert.IsTrue(FWorld.CarryAt(Screen, X, FeetY - CellAbove).Y = 0,
+    'What hangs a cell above it stays');
+end;
+
+procedure TPadWorldTests.TestARockedPadSwaysWhatLiesOnIt;
+const
+  RockTicks = 40;
+  Late = 200;
+begin
+  var Pad := Sleeper;
+  Pad.Wake;
+  TickWorld(1);
+  Assert.IsTrue(Abs(FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1)) < UnitSlack,
+    'Level: drawn where it stands');
+
+  FWorld.Rock(Screen, RockTicks);
+  TickWorld(3);
+  var LeftSway: Double := FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1);
+  var RightSway: Double := FWorld.SwayAt(Screen, Pad.Right, Pad.Top, 1);
+  Assert.IsTrue(LeftSway * RightSway < 0, 'One end is up, the other down');
+  Assert.IsTrue(IsAt(Pad, HomeX, HomeY), 'The pad itself has not moved');
+
+  TickWorld(Late);
+  Assert.IsTrue(Abs(FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1)) < UnitSlack,
+    'And level again');
 end;
 
 procedure TPadWorldTests.TestLiftDrawsTheDeckInFractionsOfAUnit;

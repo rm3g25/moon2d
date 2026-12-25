@@ -339,8 +339,9 @@ begin
   var Whole := FOrbs.AuraOrbs;
   Assert.IsTrue(Whole >= 30, 'A ring');
   FOrbs.Blast(RingTop, Fifth, Reach);
-  Assert.AreEqual(Whole - Round(Whole * Fifth), FOrbs.AuraOrbs,
-    'A fifth gone');
+  // Round is an Int64: named, or the two sides are of two types
+  var Taken: Integer := Round(Whole * Fifth);
+  Assert.AreEqual(Whole - Taken, FOrbs.AuraOrbs, 'A fifth gone');
 end;
 
 procedure THeroOrbsTests.TestABlastOutOfReachTakesNothing;

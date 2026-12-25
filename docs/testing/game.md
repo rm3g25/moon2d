@@ -1715,7 +1715,7 @@ of whole seconds, 2, 1, 1 and 1.
 
 ## DiscDeath.Scene
 
-State: written, 15 tests (3.0.148, `docs/mechanics/boss-1-death.md`,
+State: written, 18 tests (3.0.148, 3.0.149, `docs/mechanics/boss-1-death.md`,
 stage 2). Fixture `TDiscSceneTests` in
 `Tests\DiscDeath\Tests.DiscDeath.Scene.pas`: the disc dies at 248, 120
 over a floor at 352, the hero stands at 98. The numbers are the stand's
@@ -1736,6 +1736,9 @@ over a floor at 352, the hero stands at 98. The numbers are the stand's
 | `TestTheGroundIsWhatIsUnderTheBlast` | a floor where it is, a pit, past the screen | dust rises off thin air |
 | `TestTheEyeComesToTheHeroAndLooksAtHim` | hops twice or more, lies on the floor within 60 of him and short of him, open and turned to him | it rolls past him, or looks at the wall |
 | `TestTheEyeOpensOnceAndGoesOut` | once; the iron stays, the light does not | the eye never dies |
+| `TestTheEyeRidesWhatItLiesOn` | 20 ticks on a floor that moves across and up: as far as it | the pad leaves from under the eye |
+| `TestTheEyeIsDrawnWithTheBobOfWhatItLiesOn` | drawn as far down as the deck, not moved itself | the eye stands still over a bobbing pad |
+| `TestTheEyeFallsWhenItIsLeftWithNothing` | the floor gone: below the screen | it hangs where the pad was |
 | `TestOverAPitTheEyeIsGone` | no landing, no look, below the screen | it hangs in the air |
 | `TestAClearEndsItAtOnce` | nothing holds | a restart leaves the world still |
 

@@ -707,6 +707,8 @@ are 16 units wide, 8 in from its left edge.
 | `TestCarriedPadTakesItsRidersAlong` | carried 2 left a tick, 5 ticks: where it is, `MotionX` is the way, feet where the deck stood are carried | the pier slides from under the hero |
 | `TestCarriedAcrossAndDownTakesItsRidersAlong` | carried 2 left and 1.5 down a tick, 5 ticks: where it is across and down, `PrevTop` the deck a tick ago, feet where it stood are carried | a barge of the air fight drops its rider as it goes up or down |
 | `TestCarriedPadGlidesBetweenTheTicks` | still, `Glide(0)` is nothing; carried 2 left and 1.5 down: `Glide(0)` is back where it stood, `Glide(0.5)` halfway, `Glide(1)` nothing; `Round(Top) + Lift(0.5)` is halfway between where the deck stood and stands | a moving pad is drawn on the tick again: the barges jerk |
+| `TestCarriedPadTakesAPointOnItAlong` | `CarryAt` where the deck stood a tick ago: the way of the pad; a cell above it: nothing | a shard slides off a flying pad |
+| `TestARockedPadSwaysWhatLiesOnIt` | level: 0; after `Rock`: one end up, the other down, the pad in its place; later 0 again | a blow rocks the pad under a shard that stands still |
 | `TestLiftDrawsTheDeckInFractionsOfAUnit` | carried 0.3 down a tick, 10 ticks: `Round(Top) + Lift(1)` is `Top` | the deck is drawn on a whole unit: a slow pad steps a unit at a time |
 
 ### Heeled (3.0.124)

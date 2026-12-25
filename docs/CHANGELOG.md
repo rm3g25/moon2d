@@ -7,6 +7,13 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-25: **3.0.149 - what falls on a pad rides it.** The shards of a
+blast and the eye of the disc lie on a pad as a body does: they go where
+it goes, are drawn with its bob, its sag and its rock, and fall when it is
+gone - a shard at rest used to hang in the air where the pad had been
+(`Effects.Footing`, new; `TPadWorld.CarryAt`, `SwayAt`). Tests:
+`Tests.DiscDeath.Scene` (3 more), `Tests.Pads.World` (2 more).
+
 2026-12-25: **3.0.148 - the death of TEK-R1.** The boss of level 1 dies in
 a scene drawn live by code (`boss-1-death.md`): the rim runs down and then
 the other way, the rings part and lock, a vortex, a field and lightning to

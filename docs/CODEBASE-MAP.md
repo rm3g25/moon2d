@@ -1948,7 +1948,16 @@ JSON of its own.
   `MaxBoltStrokes` (8) strokes along one channel.
 - Tests: `Tests.Effects.Lightning`.
 
-### `Core/Effects.Debris.pas` (~635 lines)
+### `Core/Effects.Footing.pas` (~40 lines, 3.0.149)
+**`TFooting`** - `Carry(x, feet y)`, the way of this tick of the deck that
+was there a tick ago, and `Sway(x, feet y, alpha)`, how far under its place
+it is drawn. The game's answer is `TMoonGame.PadFooting`, over `CarryAt` and
+`SwayAt` of `Pads.World` (`TPad.Sway`: all that moves the picture and not
+the pad). Taken by `TDebrisField` and `TDiscScene`.
+
+### `Core/Effects.Debris.pas` (~675 lines)
+Since 3.0.149 a shard that is down rides what it lies on (`RideDeck`) and
+falls when it is gone (`LiesOnFloor`).
 What an explosion throws. Decoration, unless a burst is born live
 (3.0.44): then each shard carries the lives it takes off a body until it
 strikes one or touches a floor - `LandShard` blunts it. The field only
