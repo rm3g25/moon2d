@@ -166,6 +166,7 @@
         <DCCReference Include="Pads\Tests.Pads.Plunge.pas"/>
         <DCCReference Include="Pads\Tests.Pads.Shelf.pas"/>
         <DCCReference Include="Pads\Tests.Pads.Stray.pas"/>
+        <DCCReference Include="Pads\Tests.Pads.Swing.pas"/>
         <DCCReference Include="Pads\Tests.Pads.World.pas"/>
         <DCCReference Include="Scenes\Tests.Scenes.Director.pas"/>
         <DCCReference Include="Sprites\Tests.Sprites.Sets.pas"/>

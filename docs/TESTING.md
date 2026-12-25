@@ -145,6 +145,7 @@ Tests\
     Tests.Pads.Plunge.pas
     Tests.Pads.Shelf.pas
     Tests.Pads.Stray.pas
+    Tests.Pads.Swing.pas      a pad struck by a blast: the way, the width, the fade, the end
     Tests.Pads.World.pas    the dormant pad, and the pad the game puts to sleep
   Render\
     Tests.Render.DomeFrames.pas  the geometry of the chase city's dome frames and their beacons,

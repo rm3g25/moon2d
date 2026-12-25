@@ -1,6 +1,8 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-25: **3.0.149 - what falls on a pad rides it**: the
+Status at 2026-12-26: **3.0.150 - the pads and the blast**: the blow of the
+disc lets go of what the vortex had drawn in and sets the pads swinging. Before it,
+**3.0.149 - what falls on a pad rides it**: the
 shards of a blast and the eye of the disc. Before it, **3.0.148 - the death of TEK-R1**: the boss of level
 1 dies in a scene drawn live by code (`boss-1-death.md`) - the rings, the
 vortex, the blast through the bent frame, the eye that outlives them; the

@@ -647,7 +647,7 @@ type
     function BulletStruckDeadDisc(const ABullet: TBullet): Boolean;
     procedure DrawDiscLight(AAlpha: Single);
     procedure DrawDiscDeath(AAlpha: Single);
-    procedure DrawDiscBlow;
+    procedure DrawDiscBlow(AAlpha: Single);
     procedure DrawHud(AAlpha: Double);
     procedure DrawFinale(AAlpha: Double);
     procedure DrawTitlesSky(AAlpha: Double);
@@ -6704,7 +6704,7 @@ procedure TMoonGame.DrawWorld(AAlpha: Double);
 begin
   if (FDiscPainter <> nil) and FDiscPainter.BlowShows(AAlpha) then
   begin
-    DrawDiscBlow;
+    DrawDiscBlow(AAlpha);
     Exit;
   end;
   var Gloom := FUpheaval.GloomAt(AAlpha);
@@ -6807,13 +6807,12 @@ end;
 // The robot is gone, and the kill is the hero's from now on; the shake is
 // the upheaval's
 procedure TMoonGame.StrikeDiscBlow;
-const
-  RockTicks = 40;
 begin
   FAudio.StopHeld(FDiscSound);
   FDiscSound := FAudio.PlayHeld(DiscBlastSoundFile);
   FMonsterBullets.Clear;
-  FPads.Rock(FHero.Screen, RockTicks);
+  for var Pad in FPads.Standing(FHero.Screen) do
+    Pad.SwingFrom(FDiscScene.Heart);
   if FDyingDisc = nil then
     Exit;
   FDyingDisc.FinishScene;
@@ -6915,8 +6914,9 @@ begin
   end;
 end;
 
-// The screen as black shapes: its walls, row by row, its pads and the hero
-procedure TMoonGame.DrawDiscBlow;
+// The screen as black shapes: its walls, row by row, its pads and the hero.
+// They stand where the well holds them, or they would leap home and back
+procedure TMoonGame.DrawDiscBlow(AAlpha: Single);
 var
   Stage: TBlowStage;
   Box: TSdlFRect;
@@ -6942,7 +6942,13 @@ begin
   Stage.HeroPlace.W := HeroSize;
   Stage.HeroPlace.H := HeroSize;
   Stage.HeroMirrored := Pose.Mirrored;
-  FDiscPainter.DrawBlow(Stage);
+  var Bend := FUpheaval.BendAt(AAlpha);
+  var Bent := not Bend.Still and
+    FBendTarget.Open(Unbanked, NoDrop, FrameBackground);
+  FDiscPainter.DrawBlowStage(Stage);
+  if Bent then
+    FBendTarget.CloseBent(FBendMesh, Bend);
+  FDiscPainter.DrawBlowTears;
 end;
 
 // Held in the throw, he sways: drawn by it, as a deck lifts him

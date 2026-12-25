@@ -3422,6 +3422,13 @@ draws it. No SDL and no level in it - a record a test drives alone
     `Dismissed`, `Left`, `Top` (the top-left corner of the deck; the fall
     adds its depth).
 
+### `Game/Pads/Pads.Swing.pas` (~125 lines, 3.0.150)
+**`TPadSwing`** - a pad struck by a blast: `Start(heart, pad)`, `Tick`,
+`Offset`, `LeanAt(alpha)`, `Swings`. A damped swing away from the heart, 11
+units wherever the pad is, still after 5 s. Held by every `TPad`
+(`SwingFrom`): added to its place, its lean to `HeelAt`; `Knocked` while it
+lasts. Tests: `Tests.Pads.Swing`.
+
 ### `Game/Pads/Pads.World.pas` (~2270 lines)
 The level's pads (`Levels.Pads`) in play: where each one stands, what its
 deck carries, what its body stops, and its picture. The world keeps no
@@ -7200,7 +7207,7 @@ The death of TEK-R1 (`boss-1-death.md`, stage 2).
   **`DiscDeath.Blast.pas`** (~520 lines) - **`TDiscBlast`**.
 - **`DiscDeath.Painter.pas`** (~220 lines) - **`TDiscDeathPainter`**:
   `Prepare(spots, seed)`, `Draw(shake, shots, alpha)`, `BlowShows`,
-  `DrawBlow(stage)`. **`DiscDeath.Art.pas`** - `DeathArtOf(disc art)`.
+  `DrawBlowStage(stage)` (may be bent), `DrawBlowTears`. **`DiscDeath.Art.pas`** - `DeathArtOf(disc art)`.
 - `TMoonGame`: `BeginDiscDeath`, `TickDiscDeath`, `StrikeDiscBlow`,
   `ClearDiscDeath`, `BendIntoDisc`, `BulletStruckDeadDisc`,
   `DrawDiscLight`, `DrawDiscDeath`, `DrawDiscBlow`, `WarmDiscDeath`,

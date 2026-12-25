@@ -1,8 +1,8 @@
 ﻿{
   Game.Upheaval - the world shaken to its frame about one point: the clock
   of a great death. The world is drawn into the heart, held there a
-  breath, falls in with it, stands dark, and is struck: a wave rolls out
-  and an echo after it.
+  breath, falls in with it, stands so in the dark, and is struck: the bend
+  lets go, a wave rolls out and an echo after it.
 
   It says how the frame is bent at any moment (Render.Bend), how dark it
   is, how fast the world is to go - on the crest of the wave time all but stops - and when
@@ -22,13 +22,16 @@ interface
 uses
   Sdl2.Core, Render.Bend;
 
+const
+  UpheavalTicksPerSecond = 33; // tickRate of Game.Config
+
 type
   // The stages before the blow, seconds
   TUpheavalPlan = record
     Gather: Single; // the well deepens
     Hold: Single; // at its full
     Fall: Single; // in on itself
-    Dark: Single; // nothing bends
+    Dark: Single; // the light gone, the world still drawn in
     function TillBlow: Single;
   end;
 
@@ -67,8 +70,6 @@ uses
   System.Math;
 
 const
-  UpheavalTicksPerSecond = 33;
-
   // The world's seconds after the blow when time all but stops, and lets go
   CrestFrom = 0.08;
   CrestTill = 0.2164;
@@ -88,6 +89,10 @@ const
   EchoWidth = 18;
   // The waves are far past every frame and too low to see
   Settled = 3.0;
+
+  // The blow lets go of what the well had drawn in: over so many of the
+  // world's seconds, the most of it on the crest
+  LetGoSeconds = 0.2;
 
   // The light goes with the well, more of it with the fall, and the dark
   // leaves next to none; the blow gives it back over this long, seconds
@@ -178,14 +183,10 @@ begin
 
   var Now := Seconds(AAlpha);
   var FallsAt: Double := FPlan.Gather + FPlan.Hold;
-  if Now < FallsAt + FPlan.Fall then
-  begin
-    Result.Well := Eased(ShareOf(Now, FPlan.Gather));
-    Result.Fall := ShareOf(Now - FallsAt, FPlan.Fall);
-    Exit;
-  end;
-
   var Since := SinceBlow(AAlpha);
+  var Kept: Double := 1 - Eased(ShareOf(Since, LetGoSeconds));
+  Result.Well := Kept * Eased(ShareOf(Now, FPlan.Gather));
+  Result.Fall := Kept * ShareOf(Now - FallsAt, FPlan.Fall);
   Result.Waves[0] := WaveAt(Since, WaveHeight, WaveFade, WaveWidth);
   Result.Waves[1] := WaveAt(Since - EchoDelay, EchoHeight, EchoFade, EchoWidth);
 end;

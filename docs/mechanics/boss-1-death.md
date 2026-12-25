@@ -1,6 +1,6 @@
 # The death of TEK-R1
 
-Status: built (3.0.147 - 3.0.149), judged live and taken. The look was settled on a
+Status: built (3.0.147 - 3.0.150), judged live and taken. The look was settled on a
 stand, a page that draws the scene by the game's own means: triangles with
 a texture and a colour in each corner, blend or add, a render target. The
 stand is the reference, number for number: `tools/disc-death/stand`, open
@@ -90,17 +90,41 @@ the same picture.
 - Dead iron takes his bullets in sparks; from the waking on the vortex
   bends them in, and they are drawn as lights over the dark.
 - The blow (`StrikeDiscBlow`): the monsters' bullets are gone, the pads
-  rock, the score, the caption, the suit off, the victory track and the
+  swing (`TPad.SwingFrom`: all at once and by as much, their riders with
+  them), the score, the caption, the suit off, the victory track and the
   400 ticks to the next level.
 - Q strikes the disc of the screen down where it is.
 
 ### Not taken from the stand
 - The hero does not brace and is not thrown back: he is the player's.
 - The pads are not pulled in by themselves: the bend does it to the eye.
-  At the blow they rock.
+- They swing by 11 units wherever they are and all from the blow on; on the
+  stand by up to 40, the less the farther, each as the wave comes. They die
+  down slower, 0.9 a second against 1.35: there the smoke is gone when
+  they are still already.
+- The bend holds through the dark, and the blow lets it go in 0.2 of the
+  world's seconds, most of them on the slow crest. On the stand it is cut
+  off as the dark comes.
 - The violet of the rock does not wake, the lamps of the pads do not fail.
 
 ## Journal
+
+### 3.0.150: the pads and the blast (2026-12-26)
+- Two finds of the live run: the pads wound into the vortex stood in their
+  places at once, and did not swing after the blast as the stand had
+  promised. The first was the stand's own cut, left to the dark to hide,
+  and the dark did not; the second had been cut down in stage 2 to a rock
+  of a second, over before the smoke was gone.
+- The first cure let the bend go smoothly in the dark, and swung the pads
+  by the stand's numbers. Judged live: a caricature by half, no weaker far
+  off - the blast is mighty - and the way home has to begin with the blast
+  and not before it. So the bend is the blow's to let go, the throw is one
+  for all, and home and out is one movement.
+- The frame of the blow goes through the bend for that: with straight
+  shapes the pads would leap home for it and back.
+- The swing moves the pads, it is not drawn alone: feet, shards and the
+  eye ride it by the rules of any moving pad. The calm flight home after
+  the fight waits till they hang still.
 
 ### 3.0.149: the eye on a pad (2026-12-25)
 - The live run took the scene as it is and found one thing: what falls on

@@ -589,6 +589,22 @@ the door; `ShutJson(Screens)` - the list.
 Left to the eye: the hero held at the threshold, the arrow on the opening
 and the door shut again after a restart - the game's (`Game.Moon`).
 
+## Pads.Swing
+
+State: written, 8 tests (3.0.150). Fixture `TPadSwingTests` in
+`Tests\Pads\Tests.Pads.Swing.pas`: the heart at 248, 120.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNeverStruckItHangsStill` | no swing, no offset, level | every pad drifts from the start |
+| `TestItGoesAtOnce` | in its place on the blow, off it a tick later | the way home and the throw come apart |
+| `TestItIsThrownSoFar` | 6 ticks: 9.14 along the way from the heart | the strength, the pitch or the fade is changed |
+| `TestItComesBackPastItsPlace` | out, past its place by less, out again by less yet | it is a push and no swing |
+| `TestFarOrNearItSwingsAsWide` | at 60 and at 240: the same | the far pads hardly feel the blast |
+| `TestItLeansTheWayItGoesBetweenTheTicksToo` | to the left: counterclockwise; between two ticks between the two | the lean steps at 33 a second |
+| `TestItIsOverAndStill` | a tick before the end under 0.05; then 0 | it ends with a leap, or never |
+| `TestOnTheHeartItIsThrownDown` | no way from the heart: down | a division by nothing |
+
 ## Pads.World
 
 State: designed, not written - needs the stage. The first suite over
@@ -708,7 +724,7 @@ are 16 units wide, 8 in from its left edge.
 | `TestCarriedAcrossAndDownTakesItsRidersAlong` | carried 2 left and 1.5 down a tick, 5 ticks: where it is across and down, `PrevTop` the deck a tick ago, feet where it stood are carried | a barge of the air fight drops its rider as it goes up or down |
 | `TestCarriedPadGlidesBetweenTheTicks` | still, `Glide(0)` is nothing; carried 2 left and 1.5 down: `Glide(0)` is back where it stood, `Glide(0.5)` halfway, `Glide(1)` nothing; `Round(Top) + Lift(0.5)` is halfway between where the deck stood and stands | a moving pad is drawn on the tick again: the barges jerk |
 | `TestCarriedPadTakesAPointOnItAlong` | `CarryAt` where the deck stood a tick ago: the way of the pad; a cell above it: nothing | a shard slides off a flying pad |
-| `TestARockedPadSwaysWhatLiesOnIt` | level: 0; after `Rock`: one end up, the other down, the pad in its place; later 0 again | a blow rocks the pad under a shard that stands still |
+| `TestAPadStruckByABlastSwingsAndComesHome` | away from the heart, leaning, what lies on it with it; `Knocked` all along; home and free in the end | a rebuild takes a swinging pad, or it stays off its place |
 | `TestLiftDrawsTheDeckInFractionsOfAUnit` | carried 0.3 down a tick, 10 ticks: `Round(Top) + Lift(1)` is `Top` | the deck is drawn on a whole unit: a slow pad steps a unit at a time |
 
 ### Heeled (3.0.124)

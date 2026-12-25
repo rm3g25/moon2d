@@ -71,7 +71,7 @@ type
     [Test]
     procedure TestCarriedPadTakesAPointOnItAlong;
     [Test]
-    procedure TestARockedPadSwaysWhatLiesOnIt;
+    procedure TestAPadStruckByABlastSwingsAndComesHome;
     [Test]
     procedure TestLiftDrawsTheDeckInFractionsOfAUnit;
     [Test]
@@ -89,6 +89,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  Sdl2.Core,
   Tests.Rooms;
 
 const
@@ -457,27 +458,30 @@ begin
     'What hangs a cell above it stays');
 end;
 
-procedure TPadWorldTests.TestARockedPadSwaysWhatLiesOnIt;
+procedure TPadWorldTests.TestAPadStruckByABlastSwingsAndComesHome;
 const
-  RockTicks = 40;
+  Swinging = 6;
   Late = 200;
+var
+  Heart: TSdlFPoint;
 begin
   var Pad := Sleeper;
   Pad.Wake;
   TickWorld(1);
-  Assert.IsTrue(Abs(FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1)) < UnitSlack,
-    'Level: drawn where it stands');
-
-  FWorld.Rock(Screen, RockTicks);
-  TickWorld(3);
-  var LeftSway: Double := FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1);
-  var RightSway: Double := FWorld.SwayAt(Screen, Pad.Right, Pad.Top, 1);
-  Assert.IsTrue(LeftSway * RightSway < 0, 'One end is up, the other down');
-  Assert.IsTrue(IsAt(Pad, HomeX, HomeY), 'The pad itself has not moved');
+  // Up and to the left of the pad: it is thrown right and down
+  Heart.X := HomeX - 60;
+  Heart.Y := HomeY - 60;
+  Pad.SwingFrom(Heart);
+  Assert.IsTrue(Pad.Knocked, 'No rebuild takes it from here on');
+  TickWorld(Swinging);
+  Assert.IsTrue((Pad.Left > HomeX + 1) and (Pad.Top > HomeY + 1), 'Thrown away from it');
+  Assert.IsTrue(Pad.HeelAt(1) > 0, 'Leaning the way it goes');
+  Assert.IsTrue(FWorld.SwayAt(Screen, Pad.Right, Pad.Top, 1) >
+    FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1), 'What lies on it leans along');
 
   TickWorld(Late);
-  Assert.IsTrue(Abs(FWorld.SwayAt(Screen, Pad.Left, Pad.Top, 1)) < UnitSlack,
-    'And level again');
+  Assert.IsTrue(IsAt(Pad, HomeX, HomeY), 'Home');
+  Assert.IsFalse(Pad.Knocked, 'And free');
 end;
 
 procedure TPadWorldTests.TestLiftDrawsTheDeckInFractionsOfAUnit;

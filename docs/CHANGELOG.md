@@ -7,6 +7,15 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-26: **3.0.150 - the pads and the blast.** The blow of the disc
+throws every pad of the screen away from it, all by as much, and the pad
+swings about its place for up to five seconds, all that stands on it with
+it (`Pads.Swing`, new; `TPad.SwingFrom`). What the well had drawn in is
+kept so through the dark and let go by the blow itself: it used to leap to
+its place on the frame the dark began. The black shapes in the frame of
+the blow stand drawn in too. Tests: `Tests.Pads.Swing` (8), one more in
+`Tests.Game.Upheaval`.
+
 2026-12-25: **3.0.149 - what falls on a pad rides it.** The shards of a
 blast and the eye of the disc lie on a pad as a body does: they go where
 it goes, are drawn with its bob, its sag and its rock, and fall when it is

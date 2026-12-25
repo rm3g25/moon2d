@@ -1672,7 +1672,7 @@ stand's `flareNow` and `drawFlare`, the sun at 288, 208 of a frame 512 by
 
 ## The bend and the pace
 
-State: written, 20 tests (3.0.147, `docs/mechanics/boss-1-death.md`,
+State: written, 21 tests (3.0.147, 3.0.150, `docs/mechanics/boss-1-death.md`,
 stage 1). The texture and the drawing are the card's: a live run, the Q
 key.
 
@@ -1703,7 +1703,8 @@ of whole seconds, 2, 1, 1 and 1.
 |---|---|---|
 | `TestIdleItBendsNothingAndKeepsThePace` | never started: still, pace 1, no blow | the game is bent or slow from its start |
 | `TestTheWellGathersHoldsAndFalls` | half deep halfway, held at its full, half fallen | a stage is skipped or runs into the next |
-| `TestNothingBendsInTheDark` | still, and running | the well hangs on in the dark |
+| `TestTheDarkKeepsTheBend` | drawn in and fallen to the last tick of the dark | the pads leap home before the blast |
+| `TestTheBlowLetsTheBendGo` | whole on the blow's tick, half three ticks on, none at eight | they leap home on the blow, or stay wound under the wave |
 | `TestTheLightGoesDeeperStageByStage` | none idle, 0.31 half gathered, 0.62 held, over 0.7 half fallen, 0.93 in the dark | the dark is lost, or comes before its stage |
 | `TestTheBlowGivesTheLightBack` | two ticks after the blow: full light | the wave rolls through a dark world |
 | `TestTheBlowIsToldOnce` | on its tick, not before, not after | the blow is missed, or shakes the screen every tick |

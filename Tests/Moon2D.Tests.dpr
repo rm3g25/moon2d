@@ -111,6 +111,7 @@ uses
   Tests.Pads.Plunge in 'Pads\Tests.Pads.Plunge.pas',
   Tests.Pads.Shelf in 'Pads\Tests.Pads.Shelf.pas',
   Tests.Pads.Stray in 'Pads\Tests.Pads.Stray.pas',
+  Tests.Pads.Swing in 'Pads\Tests.Pads.Swing.pas',
   Tests.Pads.World in 'Pads\Tests.Pads.World.pas',
   Tests.Scenes.Director in 'Scenes\Tests.Scenes.Director.pas',
   Tests.Sprites.Sets in 'Sprites\Tests.Sprites.Sets.pas';

@@ -154,7 +154,7 @@ uses
   System.Generics.Collections,
   Sdl2.Core, Render.Sprites, Render.Brush, Levels.Pads, Levels.Defs,
   Levels.Dynamics, Pads.Formations, Pads.Flights, Pads.Plunge, Pads.Shelf,
-  Pads.Stray, Levels.Carousels;
+  Pads.Stray, Pads.Swing, Levels.Carousels;
 
 const
   // A pad all the way into the depth: its size and its light
@@ -208,6 +208,7 @@ type
     FKnockToX, FKnockToY: Double;
     FKnockClock: Integer;
     FKnockTicks: Integer;
+    FSwing: TPadSwing;
     FLeft, FTop: Double;
     FPrevLeft, FPrevTop: Double;
     FSag, FSagSpeed: Double; // units down, units a tick
@@ -327,6 +328,9 @@ type
     procedure Knock(ADX, ADY: Double; ATicks: Integer);
     function Travels: Boolean;
     function Knocked: Boolean;
+    // A blast at AHeart: the pad is thrown away from it and swings about
+    // its place, its riders with it. Knocked till it hangs still
+    procedure SwingFrom(const AHeart: TSdlFPoint);
     // The pad flies AFlight, its ticks counted from now
     procedure Fly(const AFlight: TPadFlight);
     // A dormant pad is there from now on
@@ -653,9 +657,6 @@ type
     // rocks
     procedure Shove(AScreen: Integer; const ABlow: TPadBlow;
       const AFence: TPadFence);
-    // A blast felt by the whole screen: every standing pad of it rocks,
-    // where it is and for so many ticks
-    procedure Rock(AScreen, ATicks: Integer);
     // The pads of one layer. The game draws the deep ones first, then
     // what hangs on them, then the ones in front, which pass before both.
     procedure Draw(AScreen: Integer; AAlpha: Single; ALayer: TPadLayer);
@@ -820,6 +821,7 @@ begin
   FKnockToY := 0;
   FKnockClock := NoKnock;
   FKnockTicks := 0;
+  FSwing.Rewind;
   FLeft := FPathLeft;
   FTop := FPathTop;
   FPrevLeft := FLeft;
@@ -1096,13 +1098,15 @@ begin
   TickBob;
   TickSag;
   TickKnock;
+  FSwing.Tick;
   if Coming then
     Inc(FComeClock);
   FPlunge.Tick;
-  var OffX, OffY: Double;
+  var OffX, OffY, SwungX, SwungY: Double;
   KnockOffset(OffX, OffY);
-  FLeft := FPathLeft + OffX + FComeFrom.X * ComeShare;
-  FTop := FPathTop + OffY + FPlunge.Below + FComeFrom.Y * ComeShare;
+  FSwing.Offset(SwungX, SwungY);
+  FLeft := FPathLeft + OffX + SwungX + FComeFrom.X * ComeShare;
+  FTop := FPathTop + OffY + SwungY + FPlunge.Below + FComeFrom.Y * ComeShare;
 end;
 
 procedure TPad.TellShelf(const ACommand: TShelfCommand; ADelayTicks: Integer);
@@ -1122,8 +1126,11 @@ end;
 
 procedure TPad.Knock(ADX, ADY: Double; ATicks: Integer);
 begin
-  FKnockFromX := FLeft - FPathLeft;
-  FKnockFromY := FTop - FPathTop;
+  // Where a swing has it is no part of the knock
+  var SwungX, SwungY: Double;
+  FSwing.Offset(SwungX, SwungY);
+  FKnockFromX := FLeft - FPathLeft - SwungX;
+  FKnockFromY := FTop - FPathTop - SwungY;
   FKnockToX := FKnockFromX + ADX;
   FKnockToY := FKnockFromY + ADY;
   FKnockClock := 0;
@@ -1139,7 +1146,17 @@ end;
 
 function TPad.Knocked: Boolean;
 begin
-  Result := FKnockClock <> NoKnock;
+  Result := (FKnockClock <> NoKnock) or FSwing.Swings;
+end;
+
+// From its place, not from where a swing under way has it
+procedure TPad.SwingFrom(const AHeart: TSdlFPoint);
+var
+  Place: TSdlFPoint;
+begin
+  Place.X := FPathLeft + FPlacement.Width / 2;
+  Place.Y := FPathTop + TileSize / 2;
+  FSwing.Start(AHeart, Place);
 end;
 
 procedure TPad.Fly(const AFlight: TPadFlight);
@@ -1189,7 +1206,7 @@ end;
 
 function TPad.HeelAt(AAlpha: Single): Double;
 begin
-  Result := FLastHeel + (FHeel - FLastHeel) * AAlpha;
+  Result := FLastHeel + (FHeel - FLastHeel) * AAlpha + FSwing.LeanAt(AAlpha);
 end;
 
 // The picture turns about its middle, half its height under the deck
@@ -1775,12 +1792,6 @@ begin
     else
       Break;
   Pad.Knock(KnockX, KnockY, ABlow.Ticks);
-end;
-
-procedure TPadWorld.Rock(AScreen, ATicks: Integer);
-begin
-  for var Pad in Standing(AScreen) do
-    Pad.Knock(0, 0, ATicks);
 end;
 
 function TPadWorld.FindWearer(const ATag: string;

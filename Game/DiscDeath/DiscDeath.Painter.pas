@@ -51,7 +51,6 @@ type
     FBlast: TDiscBlast;
     procedure DrawWell(const AState: TDiscState);
     procedure DrawShots(const AShots: TArray<TShotTrace>; AAlpha: Single);
-    procedure DrawTears;
   public
     // The textures and AScene must outlive it
     constructor Create(ARenderer: PSdlRenderer; AScene: TDiscScene;
@@ -62,9 +61,11 @@ type
     procedure Prepare(const ASpots: TStrikeSpots; ASeed: Cardinal);
     procedure Draw(const AShake: TSdlPoint; const AShots: TArray<TShotTrace>;
       AAlpha: Single);
-    // The frame of the blow is due: the world is not drawn, DrawBlow is
+    // The frame of the blow is due: the world is not drawn, the two halves
+    // of the blow are - what stands, which may be bent, and what is torn
     function BlowShows(AAlpha: Single): Boolean;
-    procedure DrawBlow(const AStage: TBlowStage);
+    procedure DrawBlowStage(const AStage: TBlowStage);
+    procedure DrawBlowTears;
   end;
 
 implementation
@@ -173,13 +174,14 @@ begin
 end;
 
 // Black rays from about the heart to past the frame's corners
-procedure TDiscDeathPainter.DrawTears;
+procedure TDiscDeathPainter.DrawBlowTears;
 const
   TearCount = 46;
   TearReach = 700;
 var
   Corners: TStrokeQuad;
 begin
+  FStrokes.MoveTo(0, 0);
   for var i := 0 to TearCount - 1 do
   begin
     var Angle: Double := i / TearCount * FullTurn + Chance(i, 7, 7) * 0.12;
@@ -196,13 +198,14 @@ begin
     Corners[3] := Corners[0];
     FStrokes.Quad(nil, False, Corners, Ink, 1);
   end;
+  FIron.DrawTorn(FScene.Heart, Ink);
+  FStrokes.Flush;
 end;
 
-procedure TDiscDeathPainter.DrawBlow(const AStage: TBlowStage);
+procedure TDiscDeathPainter.DrawBlowStage(const AStage: TBlowStage);
 begin
   FStrokes.MoveTo(0, 0);
   FStrokes.Fill(0, 0, FrameWidth, FrameHeight, Paper, 1);
-  DrawTears;
   for var i := 0 to High(AStage.Boxes) do
     FStrokes.Fill(AStage.Boxes[i].X, AStage.Boxes[i].Y,
       AStage.Boxes[i].X + AStage.Boxes[i].W, AStage.Boxes[i].Y + AStage.Boxes[i].H,
@@ -215,7 +218,6 @@ begin
     FStrokes.Picture(AStage.Hero, False, AStage.HeroPlace.X + AStage.HeroPlace.W / 2,
       AStage.HeroPlace.Y + AStage.HeroPlace.H / 2, Width, AStage.HeroPlace.H, 0, Ink, 1);
   end;
-  FIron.DrawTorn(FScene.Heart, Ink);
   FStrokes.Flush;
 end;
 

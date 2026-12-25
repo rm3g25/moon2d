@@ -72,6 +72,7 @@ uses
   Pads.Plunge in 'Game\Pads\Pads.Plunge.pas',
   Pads.Shelf in 'Game\Pads\Pads.Shelf.pas',
   Pads.Stray in 'Game\Pads\Pads.Stray.pas',
+  Pads.Swing in 'Game\Pads\Pads.Swing.pas',
   Pads.World in 'Game\Pads\Pads.World.pas',
   Pads.Drift in 'Game\Pads\Pads.Drift.pas',
   Pads.Arena in 'Game\Pads\Pads.Arena.pas',

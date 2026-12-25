@@ -1,11 +1,12 @@
 ﻿{
   Tests.Game.Upheaval - the clock of a great death: the well deepens
-  through its gathering and stands at its full through the hold, falls in
-  on itself, bends nothing in the dark; the light goes with it, all but
-  gone in the dark, and is back right after the blow; the blow is told once, on its
-  tick; the wave goes out from it and the echo later; on the crest the
-  world goes at less than a quarter of its pace and no other time; it is
-  over by itself once the waves are gone, and a clear ends it at once.
+  through its gathering, stands at its full through the hold, falls in on
+  itself and is kept so through the dark; the light goes with it, all but
+  gone in the dark, and is back right after the blow; the blow is told
+  once, on its tick, and lets the bend go; the wave goes out from it and
+  the echo later; on the crest the world goes at less than a quarter of its
+  pace and no other time; it is over by itself once the waves are gone, and
+  a clear ends it at once.
 
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
@@ -33,7 +34,9 @@ type
     [Test]
     procedure TestTheWellGathersHoldsAndFalls;
     [Test]
-    procedure TestNothingBendsInTheDark;
+    procedure TestTheDarkKeepsTheBend;
+    [Test]
+    procedure TestTheBlowLetsTheBendGo;
     [Test]
     procedure TestTheLightGoesDeeperStageByStage;
     [Test]
@@ -110,12 +113,25 @@ begin
   Assert.IsTrue((Falling.Fall > 0.4) and (Falling.Fall < 0.6), 'Half fallen');
 end;
 
-procedure TUpheavalTests.TestNothingBendsInTheDark;
+procedure TUpheavalTests.TestTheDarkKeepsTheBend;
 begin
   FUpheaval.Start(SomeHeart, Plan);
-  TickOn(4 * TicksPerSecond + TicksPerSecond div 2);
-  Assert.IsTrue(FUpheaval.BendAt(0).Still, 'The well is gone, the wave is to come');
-  Assert.IsTrue(FUpheaval.Running, 'It goes on');
+  TickOn(BlowTick - 1);
+  var Kept := FUpheaval.BendAt(0);
+  Assert.IsTrue((Kept.Well = 1) and (Kept.Fall = 1), 'Drawn in to the last tick of the dark');
+end;
+
+procedure TUpheavalTests.TestTheBlowLetsTheBendGo;
+begin
+  FUpheaval.Start(SomeHeart, Plan);
+  TickOn(BlowTick);
+  Assert.IsTrue(FUpheaval.BendAt(0).Well > 0.99, 'No leap on the blow itself');
+  TickOn(3);
+  var Letting := FUpheaval.BendAt(0);
+  Assert.IsTrue((Letting.Well > 0.2) and (Letting.Well < 0.8), 'Half let go');
+  TickOn(5);
+  Assert.IsTrue(FUpheaval.BendAt(0).Well = 0, 'Free in a quarter of a second');
+  Assert.IsTrue(FUpheaval.BendAt(0).Fall = 0, 'All of it');
 end;
 
 procedure TUpheavalTests.TestTheLightGoesDeeperStageByStage;
