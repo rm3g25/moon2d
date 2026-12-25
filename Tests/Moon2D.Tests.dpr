@@ -60,6 +60,7 @@ uses
   Tests.Game.Config in 'Game\Tests.Game.Config.pas',
   Tests.Game.Titles in 'Game\Tests.Game.Titles.pas',
   Tests.Game.Upheaval in 'Game\Tests.Game.Upheaval.pas',
+  Tests.DiscDeath.Scene in 'DiscDeath\Tests.DiscDeath.Scene.pas',
   Tests.Game.FarPlane in 'Game\Tests.Game.FarPlane.pas',
   Tests.Game.Bonus in 'Game\Tests.Game.Bonus.pas',
   Tests.Render.DomeFrames in 'Render\Tests.Render.DomeFrames.pas',

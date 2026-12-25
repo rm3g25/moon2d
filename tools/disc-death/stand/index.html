@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Гибель TEK-R1 - стенд</title>
+<meta name="claude:search" content="Интерактивный стенд Moon2D: гибель диска TEK-R1, которая считается кодом в реальном времени. Диск раскручивается, кольца расходятся как гироскоп, поле гнёт арену, всё схлопывается в точку и взрывается. Можно листать время, замедлять и выключать наезд камеры. Boss death cinematic, gyroscope, vortex, implosion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0a0c;--ink:#f3ebe2;--dim:#b3a79b;--line:#39322f;--hot:#6cc4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:calc(100vh - 190px);object-fit:contain;background:#000;cursor:pointer}
+main{max-width:1240px;margin:auto;padding:14px 16px 28px}
+button{font:inherit;color:var(--ink);background:#1d191a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--hot)}button[aria-pressed=true],#play{background:var(--hot);color:#04121d;border-color:var(--hot);font-weight:700}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+.cues{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px;font-size:15px}.cues button{min-height:36px;padding:0 4px;border:0;background:none;color:var(--dim)}.cues button:hover{color:var(--hot)}
+.hit{flex:1 1 260px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+#info{color:var(--dim);font-variant-numeric:tabular-nums}p{color:var(--dim);max-width:70ch;margin:16px 0 0}
+</style></head><body>
+<canvas id="cv" width="1440" height="1080" role="img" aria-label="Арена на Луне, диск TEK-R1 гибнет в вихре"></canvas>
+<main>
+<input id="time" type="range" min="0" max="1" step="0.001" value="0" aria-label="Время сцены">
+<div class="cues" id="cues"></div>
+<div class="row">
+<button id="play">Со звуком</button>
+<button data-v="1" aria-pressed="true">1x</button><button data-v="0.5" aria-pressed="false">0.5x</button><button data-v="0.2" aria-pressed="false">0.2x</button>
+<button id="cam" aria-pressed="true">Наезд камеры</button>
+<span id="info">Загрузка</span>
+</div>
+<p>Каждый кадр считается заново из арта игры, видео здесь нет. Звук играет на скорости 1x.</p>
+</main>
+<audio id="snd" src="snd.mp3" preload="auto"></audio>
+<script src="art.js"></script><script src="lib.js"></script><script src="disc.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),snd=$('snd');let t=0,run=false,speed=1,loud=false,last=0,fps=60,ready=false;
+const cues=[['Последний удар',.5],['Протокол',1.55],['Раскрутка',2.3],['Вихрь',3.4],['Замок',4.6],['Схлоп',5.1],['Взрыв',5.84],['Гребень волны',6.35],['Глаз',8.7]];
+const draw=()=>{const n=frame(scene(t));$('time').value=t/LEN;$('info').textContent=n.toLocaleString('ru')+' треугольников'+(run?', '+Math.round(fps)+' к/с':'')};
+const label=()=>$('play').textContent=run?'Пауза':t>=LEN-.02?'Ещё раз':'Со звуком';
+const sync=()=>{if(run&&loud&&speed===1){snd.currentTime=t;snd.play().catch(()=>{})}else snd.pause();label()};
+const go=(on)=>{run=on;last=0;if(on){if(t>=LEN-.02)t=0;requestAnimationFrame(tick)}sync();if(!on)draw()};
+function tick(now){if(!run)return;if(last){const d=Math.min(.1,(now-last)/1000);if(d>0)fps=fps*.92+.08/d;t+=d*speed;if(loud&&speed===1&&!snd.paused&&Math.abs(snd.currentTime-t)>.08)t=snd.currentTime}last=now;
+  if(t>=LEN-.01){t=LEN-.01;go(false);return}draw();requestAnimationFrame(tick)}
+const marks=()=>{$('cues').innerHTML=cues.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');[...$('cues').children].forEach((b,i)=>b.onclick=()=>{t=cues[i][1];sync();draw()})};
+$('play').onclick=()=>{if(!ready)return;if(!run)loud=true;go(!run)};cv.onclick=()=>ready&&$('play').click();
+$('time').oninput=e=>{if(!ready)return;t=e.target.value*LEN;if(run)go(false);else draw()};
+$('cam').onclick=e=>{camera=!camera;e.target.setAttribute('aria-pressed',camera);if(ready&&!run)draw()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{speed=+b.dataset.v;document.querySelectorAll('[data-v]').forEach(q=>q.setAttribute('aria-pressed',q===b));if(ready)sync()});
+boot(cv).then(()=>{ready=true;marks();if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=4.3;draw();label()}else{t=0;go(true)}}).catch(e=>{$('info').textContent='Не запустился WebGL: '+e.message});
+}</script></body></html>

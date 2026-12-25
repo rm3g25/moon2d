@@ -32,7 +32,7 @@
     <PropertyGroup Condition="'$(Base)'!=''">
         <DCC_ExeOutput>..\bin</DCC_ExeOutput>
         <DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
-        <DCC_UnitSearchPath>..\Core;..\Game;..\Game\Orbs;..\Game\Pads;..\Game\Scenes;..\Hud;$(DUnitX);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\Core;..\Game;..\Game\Orbs;..\Game\Pads;..\Game\Scenes;..\Game\DiscDeath;..\Hud;$(DUnitX);$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_E>false</DCC_E>
         <DCC_N>false</DCC_N>
         <DCC_S>false</DCC_S>
@@ -113,6 +113,7 @@
         <DCCReference Include="Game\Tests.Game.Config.pas"/>
         <DCCReference Include="Game\Tests.Game.Titles.pas"/>
         <DCCReference Include="Game\Tests.Game.Upheaval.pas"/>
+        <DCCReference Include="DiscDeath\Tests.DiscDeath.Scene.pas"/>
         <DCCReference Include="Game\Tests.Game.FarPlane.pas"/>
         <DCCReference Include="Game\Tests.Game.Bonus.pas"/>
         <DCCReference Include="Render\Tests.Render.DomeFrames.pas"/>

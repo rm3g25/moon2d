@@ -1713,6 +1713,32 @@ of whole seconds, 2, 1, 1 and 1.
 | `TestAClearEndsItAtOnce` | cleared on the crest: still, pace 1 | a death on the crest leaves the game slow |
 | `TestAPlanOfNoLengthStrikesOnTheFirstTick` | struck at once | a blow with nothing before it is never told |
 
+## DiscDeath.Scene
+
+State: written, 15 tests (3.0.148, `docs/mechanics/boss-1-death.md`,
+stage 2). Fixture `TDiscSceneTests` in
+`Tests\DiscDeath\Tests.DiscDeath.Scene.pas`: the disc dies at 248, 120
+over a floor at 352, the hero stands at 98. The numbers are the stand's
+(`tools/disc-death/stand`). What is drawn is a live run's, the Q key.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestIdleItHoldsNothing` | never started: the world goes, the hero can be wounded, no pull, no eye, no light | the game stands still from its start |
+| `TestARingStandsInDepthAsOnTheStand` | a point of a tilted, headed ring, and where it falls on the frame | the rings turn about wrong axes, or the depth is inside out |
+| `TestTheDiscGoesThroughItsMomentsAsOnTheStand` | at 1.0, 2.5, 3.4, 4.5 and 5.3 s: the turn, the rate, the charge, the smear, the heat, the size, the field, both rings | a moment is moved, or the closed form of the turn leaves its rate |
+| `TestTheRimRunsAwayAgainstItsOwnTurn` | either way it spun, it runs the other | the rim only speeds up |
+| `TestTheUpheavalStrikesOnTheScenesTick` | started when due with the plan left, it strikes on the scene's tick; once | the white frame and the wave come apart |
+| `TestTheWorldIsHeldAndTheHeroSpared` | both to the blow; a second later the hero alone; three - neither | the minions stay frozen, or a minion kills him under the flash |
+| `TestDeadIronFirstThenThePull` | one, then the other, never both | bullets fly through the dead disc |
+| `TestTheVortexTakesABulletShotPastIt` | shot well past the disc, it ends in it | his bullets circle for good |
+| `TestABulletFarOffKeepsItsWay` | past the reach: not turned | the pull is felt over the whole screen |
+| `TestNothingIsPulledInTheDark` | at the very heart: not taken | the pull outlives the vortex |
+| `TestTheGroundIsWhatIsUnderTheBlast` | a floor where it is, a pit, past the screen | dust rises off thin air |
+| `TestTheEyeComesToTheHeroAndLooksAtHim` | hops twice or more, lies on the floor within 60 of him and short of him, open and turned to him | it rolls past him, or looks at the wall |
+| `TestTheEyeOpensOnceAndGoesOut` | once; the iron stays, the light does not | the eye never dies |
+| `TestOverAPitTheEyeIsGone` | no landing, no look, below the screen | it hangs in the air |
+| `TestAClearEndsItAtOnce` | nothing holds | a restart leaves the world still |
+
 ## The frame's target
 
 State: written, 10 tests (after 3.0.131 and 3.0.134, `docs/mechanics/finale-flight.md`,

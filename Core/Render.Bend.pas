@@ -60,6 +60,8 @@ type
     constructor Create(AWidth, AHeight: Integer);
     // ASheet - where the frame lies in its texture, in shares of it
     procedure Place(const ABend: TBend; const ASheet: TSdlFRect);
+    // The color of the picture till the next Place, which shows it as it is
+    procedure Tint(const AColor: TSdlColor);
     property Vertices: TArray<TSdlVertex> read FVertices;
     property Indices: TArray<Integer> read FIndices;
   end;
@@ -190,6 +192,12 @@ begin
       FIndices[Next] := Row * (MeshColumns + 1) + Column;
       Inc(Next);
     end;
+end;
+
+procedure TBendMesh.Tint(const AColor: TSdlColor);
+begin
+  for var i := 0 to High(FVertices) do
+    FVertices[i].Color := AColor;
 end;
 
 procedure TBendMesh.Place(const ABend: TBend; const ASheet: TSdlFRect);

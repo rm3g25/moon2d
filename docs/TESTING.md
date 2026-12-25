@@ -95,6 +95,7 @@ Tests\
     Tests.Game.Shroud.pas
     Tests.Game.Trial.pas
     Tests.Game.Upheaval.pas  the clock of a great death: its stages, the blow, the world's pace
+  DiscDeath/Tests.DiscDeath.Scene.pas  the death of TEK-R1: the rings by the stand's numbers, the pull, the eye
     Tests.Game.Uptake.pas
   Hud\
     Tests.Hud.GoRight.pas

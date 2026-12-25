@@ -35,6 +35,7 @@ uses
   Game.HullLives, Game.Road, Game.Barge, Game.Flock, Game.Magnet, Game.Pieces,
   Game.BargeFire, Game.Charge, Game.Dive, Game.Ladder, Game.Breakup,
   Game.Wreckage, Game.Landing, Game.Gate, Game.Titles, Game.Upheaval,
+  DiscDeath.Scene, DiscDeath.Painter, DiscDeath.Art,
   Game.HeroOrbs, Orbs.Harvest, Orbs.Patterns, Orbs.Rite, Orbs.Burst,
   Orbs.Grip, Orbs.Shots,
   Events.Director, Scenes.Director, Hud.Charge,
@@ -150,6 +151,10 @@ type
     FUpheaval: TUpheaval;
     FBendTarget: TFrameTarget;
     FBendMesh: TBendMesh;
+    FDiscScene: TDiscScene; // the death of the disc, TEK-R1
+    FDiscPainter: TDiscDeathPainter; // of the death under way, nil else
+    FDyingDisc: TMonster; // whose death it is
+    FDiscSound: THeldSound; // the charge, then the blast
 {$IFDEF DEBUGKEYS}
     FInspect: Boolean; // T: show tile name under cursor in the title
     FShowAtlas: Boolean; // F: raw font atlas (orientation check)
@@ -434,6 +439,7 @@ type
     procedure DebugRebuildPads;
     procedure DebugRestorePads;
     procedure DebugUpheave;
+    procedure DebugKillDisc;
 {$ENDIF}
     procedure FireScreenTriggers;
     procedure FireTriggersOf(AIndex, AScreen: Integer;
@@ -630,6 +636,16 @@ type
     procedure DimBars(AGloom: Single);
     procedure DrawGloom(AGloom: Single);
     procedure TickUpheaval;
+    procedure WarmDiscDeath;
+    procedure BeginDiscDeath(const ADisc: TMonster);
+    procedure TickDiscDeath;
+    procedure StrikeDiscBlow;
+    procedure ClearDiscDeath;
+    procedure BendIntoDisc(const ABurst: TBurst);
+    function BulletStruckDeadDisc(const ABullet: TBullet): Boolean;
+    procedure DrawDiscLight(AAlpha: Single);
+    procedure DrawDiscDeath(AAlpha: Single);
+    procedure DrawDiscBlow;
     procedure DrawHud(AAlpha: Double);
     procedure DrawFinale(AAlpha: Double);
     procedure DrawTitlesSky(AAlpha: Double);
@@ -714,6 +730,11 @@ const
   VolumeSampleSoundFile = 'medic.wav';
   // The boss's armor bursting into his rage: what a machine dies with
   RageBlastSoundFile = 'platform.wav';
+  // The death of the disc, tools/sounds/discdeath.py: from the last shot to
+  // the blow, the blow, and the eye that looks and goes out
+  DiscFallSoundFile = 'discfall.wav';
+  DiscBlastSoundFile = 'discblast.wav';
+  DiscEyeSoundFile = 'disceye.wav';
   BossCrashSoundFile = 'crash.wav';
   // An arena rebuild: the warning, a pad turning the corner of its
   // flight, two pads docking side by side. The warning is also the Ram's
@@ -1116,6 +1137,8 @@ begin
   FBriefing := THudBriefing.Create(FFont, ARenderer, FrameWidth);
   FShake := TScreenShake.Create;
   FUpheaval := TUpheaval.Create;
+  FDiscScene := TDiscScene.Create(SolidUnderPoint);
+  FDiscSound.Channel := -1;
   FBendTarget := TFrameTarget.Create(ARenderer, FrameWidth, FrameHeight, Unbanked);
   FBendMesh := TBendMesh.Create(FrameWidth, FrameHeight);
   FExplosions := TExplosions.Create(ARenderer, SolidUnderPoint,
@@ -1212,6 +1235,8 @@ begin
   FBendMesh.Free;
   FBendTarget.Free;
   FUpheaval.Free;
+  FDiscPainter.Free;
+  FDiscScene.Free;
   FShake.Free;
   FOrbs.Free;
   FImpacts.Free;
@@ -1473,6 +1498,7 @@ begin
   FField := TMonsterField.Create(FRenderer, FMonsters, FLevel, FPads,
     FDifficulty, DifficultyMonsterLives[FDifficulty]);
   WarmPickupPictures;
+  WarmDiscDeath;
   CreateHud;
   FreeAndNil(FArena);
   FArena := TPadArena.Create(FPads, FLevel.Dynamics, FLevel.PadGroups,
@@ -1546,6 +1572,7 @@ begin
 
   FMonsterBullets.Clear;
   FUpheaval.Clear;
+  ClearDiscDeath;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -1997,6 +2024,7 @@ begin
   FAudio.PauseHeld(FVictory);
   FAudio.PauseHeld(FRamRumble);
   FAudio.PauseHeld(FSpinHum);
+  FAudio.PauseHeld(FDiscSound);
   // The titles go by their track: it waits with them
   if FTitles.Running then
     FAudio.PauseMusic(0);
@@ -2013,6 +2041,7 @@ begin
   FAudio.ResumeHeld(FVictory);
   FAudio.ResumeHeld(FRamRumble);
   FAudio.ResumeHeld(FSpinHum);
+  FAudio.ResumeHeld(FDiscSound);
   if FTitles.Running then
     FAudio.ResumeMusic(0);
 end;
@@ -2128,6 +2157,7 @@ begin
   FCheckpointX := FHero.X;
   FCheckpointY := FHero.Y;
   FUpheaval.Clear;
+  ClearDiscDeath;
   FOrbs.Arrive;
   FHero.Bullets.Clear;
   FOrbShots.Clear;
@@ -2230,8 +2260,9 @@ begin
     FHero.SetScreenX(FCheckpointX);
     FHero.SetY(FCheckpointY);
     FShroud.Start(PitLook);
-    // Past the hull's burst the pit only brings him back
-    if FLanding.Running then
+    // Past the hull's burst, and while the disc dies, the pit only brings
+    // him back
+    if FLanding.Running or FDiscScene.Spares then
       Exit;
     FMessages.AddTicker(Tr(SFellIntoPit), TickerPitTicks);
     FAudio.Play(PitSoundFile); // the pit plays down.wav, not pain (780)
@@ -2857,6 +2888,9 @@ begin
   FAudio.Load(BottleSoundFile); // the ceremony loads its own; the game's blasts
   FAudio.Load(BonusSoundFile);
   FAudio.Load(RageBlastSoundFile);
+  FAudio.Load(DiscFallSoundFile);
+  FAudio.Load(DiscBlastSoundFile);
+  FAudio.Load(DiscEyeSoundFile);
   FAudio.Load(BossCrashSoundFile);
   FAudio.Load(PadHumSoundFile);
   FAudio.Load(PadClickSoundFile);
@@ -3257,7 +3291,8 @@ begin
     else if BulletStruckWall(Own) then
       Own.StartBurstSliding;
 
-    if (Own.Status <> bsFlying) or BulletStruckCannon(Own) or
+    if (Own.Status <> bsFlying) or BulletStruckDeadDisc(Own) or
+      BulletStruckCannon(Own) or
       BulletStruckRamHunter(Own) or BulletStruckRamBarrels(Own) or
       BulletStruckRamBunker(Own) or BulletStruckRam(Own) then
       Continue;
@@ -3337,6 +3372,12 @@ end;
 // goes out.
 procedure TMoonGame.RewardMonsterKill(const AMonster: TMonster);
 begin
+  // Paid when the scene has blown it up
+  if AMonster.DiesInScene and (AMonster.Life = mlDying) then
+  begin
+    BeginDiscDeath(AMonster);
+    Exit;
+  end;
   if not AMonster.Def.Weather then
   begin
     Inc(FScore, AMonster.Def.Score);
@@ -3357,7 +3398,8 @@ begin
   // As the wave's lives: a shard keeps its worth on every grade
   var ShardLives: Integer := Round(AMonster.Def.Blast.ShardLives *
     DifficultyMonsterLives[FDifficulty]);
-  FExplosions.Detonate(Heart.X, Heart.Y, AMonster.Def.Explosion, ShardLives);
+  if not AMonster.DiesInScene then
+    FExplosions.Detonate(Heart.X, Heart.Y, AMonster.Def.Explosion, ShardLives);
   if AMonster.Def.Category = mcPickup then
     BurstPickup(AMonster, Heart);
 end;
@@ -3652,8 +3694,8 @@ begin
   if FHero.Dead then
     Exit;
   // From the brake of the henshin on nothing wounds him, nor from the
-  // hull's burst on
-  if FEclipse.Spares or FLanding.Running then
+  // hull's burst on, nor while the disc dies
+  if FEclipse.Spares or FLanding.Running or FDiscScene.Spares then
     Exit;
   FKillStreak := 0; // 2008 reset it at every damage site (752/781/985)
   Dec(FHeroHealth);
@@ -3695,6 +3737,7 @@ begin
   FField := TMonsterField.Create(FRenderer, FMonsters, FLevel, FPads,
     FDifficulty, DifficultyMonsterLives[FDifficulty]);
   WarmPickupPictures;
+  WarmDiscDeath;
   // The pads first: Reseat finds the pad of a lamp where the level file
   // puts it
   FPads.Rewind(RollDiceSeed);
@@ -3703,6 +3746,7 @@ begin
   FHero.Bullets.Clear;
   FMonsterBullets.Clear;
   FUpheaval.Clear;
+  ClearDiscDeath;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -6230,6 +6274,13 @@ begin
       case Event of
         meDied:
           begin
+            if Monster.DiesInScene then
+            begin
+              // Smitten, it comes here with no reward before it
+              BeginDiscDeath(Monster);
+              Event := Monster.DrainEvent;
+              Continue;
+            end;
             // Everything dies through TakeDamage, so pickups chirp here
             // too (medic/gun of 2008); tank and boss carry two sounds -
             // the double explosion plays both, verbatim 903-925
@@ -6341,6 +6392,7 @@ begin
     FVictoryLeft := 0;
   FShake.Tick; // before the level switch: the boss's blast rides the walk-out
   TickUpheaval;
+  TickDiscDeath;
   // 'if EndLev then ToEndLev--' (moon.dpr 525-528): the level is won,
   // the hero lingers; when the timer dries up the campaign moves on.
   // Everything below touches the OLD level's objects - hence the hard
@@ -6438,11 +6490,15 @@ begin
 
   if not WorldStands then
   begin
-    FField.Tick(FHero.Screen, Round(FHero.X), Round(FHero.Y),
-      FMonsterBullets);
+    // The dying disc's field holds all that is not the hero
+    if not FDiscScene.HoldsWorld then
+      FField.Tick(FHero.Screen, Round(FHero.X), Round(FHero.Y),
+        FMonsterBullets);
     DrainMonsterEvents;
   end;
 
+  BendIntoDisc(FHero.Bullets);
+  BendIntoDisc(FMonsterBullets);
   FHero.Bullets.Update;
   if not WorldStands then
     FMonsterBullets.Update;
@@ -6504,7 +6560,9 @@ begin
   // no arena - the restart re-arms the screen anyway
   if not FHero.Dead then
   begin
-    FDirector.Tick(FHero.Screen, FField);
+    // The last of the screen is dead once the scene has blown it up
+    if not FDiscScene.HoldsWorld then
+      FDirector.Tick(FHero.Screen, FField);
     FArena.Tick(FHero.Screen, FField);
     if FArena.Warned then
       FAudio.Play(PadHumSoundFile);
@@ -6626,6 +6684,11 @@ end;
 // while something bends it. With no texture it is drawn unbent
 procedure TMoonGame.DrawWorld(AAlpha: Double);
 begin
+  if (FDiscPainter <> nil) and FDiscPainter.BlowShows(AAlpha) then
+  begin
+    DrawDiscBlow;
+    Exit;
+  end;
   var Gloom := FUpheaval.GloomAt(AAlpha);
   if Gloom > 0 then
     DimBars(Gloom);
@@ -6636,10 +6699,14 @@ begin
   DrawFarLayers(AAlpha);
   DrawPlayLayers(AAlpha);
   if Bent then
+  begin
     FBendTarget.CloseBent(FBendMesh, Bend);
+    DrawDiscLight(AAlpha);
+  end;
 
   if Gloom > 0 then
     DrawGloom(Gloom);
+  DrawDiscDeath(AAlpha);
 end;
 
 // Only the played world slows: the menu keeps its own time
@@ -6656,6 +6723,208 @@ begin
   FUpheaval.Tick;
   if FUpheaval.Struck then
     FShake.AddTrauma(BossBlastTrauma);
+end;
+
+// ---------------------------------------------------------------------------
+// The death of the disc (DiscDeath.Scene)
+// ---------------------------------------------------------------------------
+
+// Loaded now: the last shot of the fight is no time to stop on pictures
+procedure TMoonGame.WarmDiscDeath;
+begin
+  for var Monster in FField.Monsters do
+    if Monster.Def.Boss.DeathScene then
+      DeathArtOf(Monster.Disc.Art);
+end;
+
+// The last shot: a wreck's blast on the rim, the music gone, and from here
+// on the scene has it
+procedure TMoonGame.BeginDiscDeath(const ADisc: TMonster);
+const
+  ArcSpots = 90;
+  MusicFadeSeconds = 0.8;
+begin
+  if FDiscScene.Running then
+    Exit;
+  var Heart := ADisc.Disc.Pose.Center;
+  FDyingDisc := ADisc;
+  FDiscScene.Start(Heart, DegToRad(ADisc.Disc.Pose.Angle),
+    DegToRad(ADisc.Disc.SpinRate));
+
+  var Dice: TXorShift;
+  Dice.Seed := RollDiceSeed;
+  var Faces := HarvestSpots(MatterAround, Heart, ArcSpots, Dice);
+  var Spots: TArray<TSdlFPoint>;
+  SetLength(Spots, Length(Faces));
+  for var i := 0 to High(Faces) do
+  begin
+    Spots[i].X := Faces[i].X;
+    Spots[i].Y := Faces[i].Y;
+  end;
+  FreeAndNil(FDiscPainter);
+  FDiscPainter := TDiscDeathPainter.Create(FRenderer, FDiscScene,
+    DeathArtOf(ADisc.Disc.Art));
+  FDiscPainter.Prepare(Spots, RollDiceSeed);
+
+  FExplosions.Detonate(Heart.X, Heart.Y, ekMachine);
+  FShake.AddTrauma(BossCrashTrauma);
+  FAudio.FadeOutMusic(MusicFadeSeconds);
+  FAudio.Play(RageBlastSoundFile);
+  FDiscSound := FAudio.PlayHeld(DiscFallSoundFile);
+end;
+
+procedure TMoonGame.TickDiscDeath;
+begin
+  FDiscScene.Tick(HeroCenter);
+  if FDiscScene.BendDue then
+    FUpheaval.Start(FDiscScene.Heart, FDiscScene.PlanLeft);
+  if FDiscScene.Blew then
+    StrikeDiscBlow;
+  if FDiscScene.EyeLands then
+    FAudio.Play(PadClackSoundFile);
+  if FDiscScene.EyeOpens then
+    FAudio.Play(DiscEyeSoundFile);
+end;
+
+// The robot is gone, and the kill is the hero's from now on; the shake is
+// the upheaval's
+procedure TMoonGame.StrikeDiscBlow;
+const
+  RockTicks = 40;
+begin
+  FAudio.StopHeld(FDiscSound);
+  FDiscSound := FAudio.PlayHeld(DiscBlastSoundFile);
+  FMonsterBullets.Clear;
+  FPads.Rock(FHero.Screen, RockTicks);
+  if FDyingDisc = nil then
+    Exit;
+  FDyingDisc.FinishScene;
+  RewardMonsterKill(FDyingDisc);
+  FDyingDisc := nil;
+end;
+
+// Before the field is reborn: the scene's pictures and its robot are the
+// field's
+procedure TMoonGame.ClearDiscDeath;
+begin
+  if not FDiscScene.Running then
+    Exit;
+  FDiscScene.Clear;
+  FreeAndNil(FDiscPainter);
+  FDyingDisc := nil;
+  FAudio.StopHeld(FDiscSound);
+  FDiscSound.Channel := -1;
+end;
+
+// A bullet's picture hangs a sprite above its Y
+procedure TMoonGame.BendIntoDisc(const ABurst: TBurst);
+begin
+  if not FDiscScene.Pulls then
+    Exit;
+  for var Bullet in ABurst.Bullets do
+  begin
+    if Bullet.Status <> bsFlying then
+      Continue;
+    // Named: a floating-point type is inferred as Extended
+    var WayX: Double := Bullet.DX;
+    var WayY: Double := Bullet.DY;
+    if FDiscScene.Swallows(Bullet.X, Bullet.Y - SpriteSize, WayX, WayY) then
+      Bullet.Status := bsInactive;
+    Bullet.DX := WayX;
+    Bullet.DY := WayY;
+  end;
+end;
+
+// Between the last shot and the waking it is iron and no more
+function TMoonGame.BulletStruckDeadDisc(const ABullet: TBullet): Boolean;
+begin
+  Result := FDiscScene.Lifeless and (FDyingDisc <> nil) and
+    BulletInMonsterBox(ABullet, FDyingDisc);
+  if Result then
+    SpendBullet(ABullet, FDyingDisc);
+end;
+
+// What the disc and its blast light up; past full the world is lit twice
+procedure TMoonGame.DrawDiscLight(AAlpha: Single);
+const
+  FirstLight: TSdlColor = (R: 115; G: 191; B: 255; A: 0);
+  SecondLight: TSdlColor = (R: 153; G: 204; B: 255; A: 0);
+begin
+  var Strength := FDiscScene.LightAt(AAlpha);
+  if Strength <= 0 then
+    Exit;
+  var Light := FirstLight;
+  Light.A := Round(255 * Min(Strength, 1.0));
+  FBendTarget.AddLight(FBendMesh, Light);
+  if Strength <= 1 then
+    Exit;
+  Light := SecondLight;
+  Light.A := Round(255 * Min(Strength - 1, 1.0));
+  FBendTarget.AddLight(FBendMesh, Light);
+end;
+
+procedure AddTraces(const ABurst: TBurst; AHostile: Boolean;
+  const ATraces: TList<TShotTrace>);
+var
+  Trace: TShotTrace;
+begin
+  for var Bullet in ABurst.Bullets do
+  begin
+    if Bullet.Status <> bsFlying then
+      Continue;
+    var Stretch := BulletStretch(Bullet);
+    Trace.From := Stretch.Start;
+    Trace.Till := Stretch.Finish;
+    Trace.Hostile := AHostile;
+    ATraces.Add(Trace);
+  end;
+end;
+
+procedure TMoonGame.DrawDiscDeath(AAlpha: Single);
+begin
+  if FDiscPainter = nil then
+    Exit;
+  var Traces := TList<TShotTrace>.Create;
+  try
+    if FDiscScene.Pulls then
+    begin
+      AddTraces(FHero.Bullets, False, Traces);
+      AddTraces(FMonsterBullets, True, Traces);
+    end;
+    FDiscPainter.Draw(FShake.Offset(scWorld), Traces.ToArray, AAlpha);
+  finally
+    Traces.Free;
+  end;
+end;
+
+// The screen as black shapes: its walls, row by row, its pads and the hero
+procedure TMoonGame.DrawDiscBlow;
+var
+  Stage: TBlowStage;
+  Box: TSdlFRect;
+begin
+  var Matter := MatterAround;
+  Stage.Boxes := Matter.Bodies;
+  Box.W := TileSize;
+  Box.H := TileSize;
+  for var Row := 0 to ScreenRows - 1 do
+    for var Col := 0 to ScreenCols - 1 do
+    begin
+      if not Matter.Cells[Row, Col] then
+        Continue;
+      Box.X := Col * TileSize;
+      Box.Y := Row * TileSize;
+      Stage.Boxes := Stage.Boxes + [Box];
+    end;
+
+  var Pose := FHero.Pose;
+  Stage.Hero := FShroudPainter.MaskOf(Pose.Frame);
+  Stage.HeroPlace.X := Pose.Left;
+  Stage.HeroPlace.Y := Pose.Top;
+  Stage.HeroPlace.W := HeroSize;
+  Stage.HeroPlace.H := HeroSize;
+  Stage.HeroMirrored := Pose.Mirrored;
+  FDiscPainter.DrawBlow(Stage);
 end;
 
 // Held in the throw, he sways: drawn by it, as a deck lifts him
@@ -6755,9 +7024,12 @@ begin
     AAlpha);
   FSpherePainter.DrawOver(FDynamics.Canvas, HeroCenter, HeroShake, AAlpha);
   FSprites.Origin := FShake.Offset(scWorld);
-  FHero.Bullets.Draw(FSprites);
+  // In the pull of the dying disc the bullets are lights over the dark
+  if not FDiscScene.Pulls then
+    FHero.Bullets.Draw(FSprites);
   FOrbShots.Draw(FDynamics.Canvas, FSprites.Origin, AAlpha);
-  FMonsterBullets.Draw(FSprites);
+  if not FDiscScene.Pulls then
+    FMonsterBullets.Draw(FSprites);
   FShellPainter.DrawShells(FDynamics.Canvas, FSprites.Origin, AAlpha);
   FCannons.DrawLight(FDynamics.Canvas, FSprites.Origin, AAlpha);
   FWreckPainter.DrawLight(FDynamics.Canvas, FSprites.Origin, AAlpha);
@@ -7382,6 +7654,22 @@ begin
   Heart.Y := FMouseGY;
   FUpheaval.Start(Heart, Plan);
 end;
+
+// Q: the disc of the hero's screen struck down where it is, to see its
+// death without the fight; with none there, the frame bent alone
+procedure TMoonGame.DebugKillDisc;
+begin
+  for var Monster in FField.Monsters do
+    if (Monster.Screen = FHero.Screen) and (Monster.Life = mlAlive) and
+      Monster.Def.Boss.DeathScene then
+    begin
+      Monster.Smite(FMonsterBullets);
+      BeginDiscDeath(Monster);
+      Exit;
+    end;
+  if not FDiscScene.Running then
+    DebugUpheave;
+end;
 {$ENDIF} // DEBUGKEYS
 
 // Z: where the titles' flight is, in the corner of the frame it is judged
@@ -7499,7 +7787,7 @@ begin
     ScancodeY:
       DebugRestorePads;
     ScancodeQ:
-      DebugUpheave;
+      DebugKillDisc;
     ScancodeX:
       // Two minutes of the titles pass before their flight - too long to
       // tune against

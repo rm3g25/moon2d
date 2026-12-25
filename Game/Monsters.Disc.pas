@@ -10,7 +10,8 @@
   the disc (Render.Dynamics) asks for the same two poses and rides along.
 
   Not here: the death - a dying disc monster plays the death frames of
-  its own set, as every monster does.
+  its own set, as every monster does, or a scene the game plays in its
+  place (DiscDeath.Scene).
 
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
@@ -42,6 +43,8 @@ type
     // ASetName - the set's file in the sprites folder, no extension
     constructor Create(ARenderer: PSdlRenderer; const ASetName: string);
     destructor Destroy; override;
+    // A picture of the set by its name; loaded on the first asking
+    function Picture(const AName: string): PSdlTexture;
   end;
 
   // What the monster tells its disc every tick
@@ -83,6 +86,8 @@ type
     procedure Draw(const ASprites: TSpriteRenderer; AAlpha: Single);
     property Pose: TDiscPose read FPose;
     property LastPose: TDiscPose read FLastPose;
+    property SpinRate: Single read FSpinRate; // degrees a tick, clockwise
+    property Art: TDiscArt read FArt;
   end;
 
 implementation
@@ -156,6 +161,11 @@ begin
   FCache.Free;
   FSpriteSet.Free;
   inherited;
+end;
+
+function TDiscArt.Picture(const AName: string): PSdlTexture;
+begin
+  Result := FCache.Get(AName);
 end;
 
 // ---------------------------------------------------------------------------

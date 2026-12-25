@@ -884,7 +884,17 @@ The frame bent about a point (`boss-1-death.md`, stage 1). No SDL.
   `SDL_RenderGeometry` (`TFrameTarget.CloseBent`).
 - Tests: `Tests.Render.Bend`.
 
-### `Core/Render.Target.pas` (~330 lines, after 3.0.131, 3.0.134, 3.0.147)
+### `Core/Render.Strokes.pas` (~290 lines, 3.0.148)
+Light and shapes as triangles with a color in each corner, in runs of one
+texture and one blending (`boss-1-death.md`, stage 2).
+- **`TInk`** - a color in shares; `Toward`, `Lit`. **`TStrokeArt`** - the
+  glow, the line and the streak, the caller's textures.
+- **`TStrokes`** - `MoveTo` (the shake), `Quad` (nil - plain color),
+  `Picture`, `Fill`, `Glow`, `Streak`, `Line(path, half width)`; `Flush` -
+  the last run goes out, the texture gets its own blend mode back.
+- No tests: it is drawing alone.
+
+### `Core/Render.Target.pas` (~345 lines, after 3.0.131, 3.0.134, 3.0.148)
 A frame drawn into a target texture and put on the window turned: the
 bank of the titles' flight (`finale-flight.md`, "The spike of the target
 texture"). Knows nothing of what is drawn.
@@ -931,6 +941,8 @@ texture"). Knows nothing of what is drawn.
   **`TFrameTurn`** (`Width`, `Height`, `BankDegrees`, `Drop`, `Cover`)
   **`.PointAt`** - grown, lowered, turned clockwise about the middle, as
   SDL turns a copy and the stand's canvas its picture.
+- 3.0.148: **`AddLight(mesh, light)`** - right after `CloseBent`: the bent
+  frame once more, added on in a color.
 - 3.0.147: **`CloseBent(mesh, bend)`** - in place of `Close` for a frame
   opened level: it comes to the window through the grid of `Render.Bend`,
   linear. `TMoonGame.DrawWorld` keeps a target of its own for it.
@@ -4177,7 +4189,8 @@ the rim by `Disc.Muzzle`, and `FirePorts` takes the rim's angle
 (`Pose.Angle`) to find where the ports have turned to (see `Monsters`).
 Not here: the death - a dying disc
 monster plays
-the `death` frames of its own set, as every monster does.
+the `death` frames of its own set, as every monster does, or with
+`boss.deathScene` dies in a scene (`DiscDeath/`).
 - **`TDiscArt`** - the layers of one disc set (`rim`, `rimDamaged`, `core`,
   `coreDamaged`, `iris`, `gloss`) through a set and a cache of its own: no
   color key (soft painted edges), linear filter (drawn at every angle).
@@ -7157,8 +7170,33 @@ knows no boss.
 - `TMoonGame`: `TickUpheaval` (the shake of the blow), `DrawWorld`,
   `DimBars` and `DrawGloom` (the dark, the bars beside the frame with it),
   `Pace`; cleared on a restart, a level load and an arrival on a screen.
-  Started by the debug key Q alone so far.
+  Started by the death of the disc (`TickDiscDeath`) and, with no disc on
+  the screen, by the debug key Q.
 - Tests: `Tests.Game.Upheaval`.
+
+### `Game/DiscDeath/` (3.0.148)
+The death of TEK-R1 (`boss-1-death.md`, stage 2).
+- **`DiscDeath.Space.pas`** (~155 lines) - `OnRing` and `Flattened` (a ring
+  in depth, the frame), `Risen`, `Mixed`, `Settling`, `Chance` and `DiceOf`
+  (one answer to one question), the radii and the inks.
+- **`DiscDeath.Scene.pas`** (~560 lines) - **`TDiscScene`**: `Start(heart,
+  spin, rate)`, `Tick(hero)`, `Clear`; `StateAt(alpha)` (`TDiscState`),
+  `EyeAt(alpha)` (`TEyeState`), `LightAt`, `Swallows(x, y, dx, dy)`,
+  `TryGroundAt`, `PlanLeft`; `Lifeless`, `Pulls`, `HoldsWorld`, `Spares`;
+  told on one tick: `BendDue`, `Blew`, `EyeLands`, `EyeOpens`. The moments
+  are its constants (`WakeAt`, `LockAt`, `BurstAt`...). No SDL calls.
+- **`DiscDeath.Rings.pas`** (~495 lines) - **`TDiscIron`**: the rings, the
+  hub, the six plates, the eye. **`DiscDeath.Storm.pas`** (~520 lines) -
+  **`TDiscStorm`**: the field, the vortex, the arcs; `DrawBolt`.
+  **`DiscDeath.Blast.pas`** (~520 lines) - **`TDiscBlast`**.
+- **`DiscDeath.Painter.pas`** (~220 lines) - **`TDiscDeathPainter`**:
+  `Prepare(spots, seed)`, `Draw(shake, shots, alpha)`, `BlowShows`,
+  `DrawBlow(stage)`. **`DiscDeath.Art.pas`** - `DeathArtOf(disc art)`.
+- `TMoonGame`: `BeginDiscDeath`, `TickDiscDeath`, `StrikeDiscBlow`,
+  `ClearDiscDeath`, `BendIntoDisc`, `BulletStruckDeadDisc`,
+  `DrawDiscLight`, `DrawDiscDeath`, `DrawDiscBlow`, `WarmDiscDeath`,
+  `DebugKillDisc`. `TMonster`: `DiesInScene`, `FinishScene`.
+- Tests: `Tests.DiscDeath.Scene`.
 
 ### `Game/Game.Titles.pas` (~440 lines, 3.0.135)
 The titles over the picture the flight ends on
@@ -9046,6 +9084,16 @@ nothing in the game reads the result yet. numpy + scipy + pillow.
 - **`selene_lib.py`** - sphere-sampled noise, wrap-aware filters, river tracer.
 - **`out/`** - the approved maps (2048x1024) and preview.
 
+### `tools/disc-death/`
+`build_set.py` - adds the pictures of the death of TEK-R1 to
+`boss1-disc.mset` and replaces its own on another run. numpy, Pillow.
+`stand/` - the page the scene was settled on, the reference of its numbers.
+
+### `tools/sounds/discdeath.py`
+`discfall.wav`, `discblast.wav`, `disceye.wav` - the death of TEK-R1; the
+blast is laid over four sounds already in `bin/sounds`. Borrows
+`SampleRate` and `save` from `armor.py`. Seeded. numpy.
+
 ### `tools/sounds/armor.py`
 Synthesises the sounds of a bullet on armor into `bin/sounds`: three pings
 (`armor1..3.wav` - a struck plate: a click of noise and the partials of a
@@ -10233,8 +10281,9 @@ build script in the repository); `level2-backdrops` and
   frame `gone` eight times over, loaded for the `TAnimSet` contract and
   never drawn - a pickup that is not alive is not drawn. Built by
   `tools/medkit/build_medkit.py`.
-- **Disc layers**: `boss1-disc` (`rim`, `rimDamaged`, `core`, `coreDamaged`,
-  `iris`, `gloss`; 144x144 each - 4 px per screen unit, a 36-unit square -
+- **Disc layers**: `boss1-disc` (since 3.0.148 with the pictures of its
+  death: `rimBlur`, `smoke0..3`, `fire0..3`, `glow`, `line`, `streak`;
+  `rim`, `rimDamaged`, `core`, `coreDamaged`, `iris`, `gloss`; 144x144 each - 4 px per screen unit, a 36-unit square -
   every layer centered on the rotation axis, transparent pixels filled
   with the edge color) - named by `disc.set` in monsters.json, drawn by
   `Monsters.Disc`. `boss1` keeps its eight `alive` frames only for the

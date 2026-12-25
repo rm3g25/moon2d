@@ -669,6 +669,7 @@
       "initialAction": "flyDown",
       "boss": {
         "endsLevelOnDeath": true,
+        "deathScene": true,
         "rageMusic": "boss1b.ogg",
         "dodgePrize": "medkit",
         "spawnEveryTicks": 170,

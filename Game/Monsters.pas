@@ -283,6 +283,11 @@ type
     // meDied alone, and no blow for the game to pay for. Nothing for one
     // that is not alive.
     procedure Smite(const AEnemyBullets: TBurst);
+    // Its death is a scene the game plays: from the last blow on it is
+    // neither drawn nor dying on its own, till FinishScene
+    function DiesInScene: Boolean;
+    // The scene's blow has fallen: dead, and the level is won by it
+    procedure FinishScene;
     // Out at the right edge, where a patrol turns, or below the screen
     function StrayedOut: Boolean;
     // The body is put at AX, AY as if just born there: falling, nothing
@@ -817,7 +822,7 @@ end;
 procedure TMonster.DrawSmoke(const ACanvas: TDynamicCanvas;
   AOrigin: TSdlPoint; AAlpha: Single);
 begin
-  if FSmoke <> nil then
+  if (FSmoke <> nil) and not DiesInScene then
     FSmoke.Draw(ACanvas, FSmoke.Origin.X + AOrigin.X,
       FSmoke.Origin.Y + AOrigin.Y, AAlpha);
 end;
@@ -1716,7 +1721,7 @@ begin
     end;
   end;
 
-  if FLife = mlDying then
+  if (FLife = mlDying) and not DiesInScene then
   begin
     FCurrentSprite := FCurrentSprite + FDef.AnimFreq / 2;
     if FCurrentSprite > 8 then
@@ -1839,7 +1844,7 @@ begin
   FStep := Round(FStep / 3); // dying monsters slide; statics stay put
   FEvents.Add(meDied);
 
-  if FDef.Boss.EndsLevelOnDeath then
+  if FDef.Boss.EndsLevelOnDeath and not FDef.Boss.DeathScene then
   begin
     AEnemyBullets.SpawnFan(FX, FY, FastFragments);
     AEnemyBullets.SpawnFan(FX, FY, SlowFragments);
@@ -1895,6 +1900,21 @@ begin
   FLives := 0;
   FTicksSinceHit := 0;
   BeginDying(AEnemyBullets);
+end;
+
+function TMonster.DiesInScene: Boolean;
+begin
+  Result := FDef.Boss.DeathScene and (FLife <> mlAlive);
+end;
+
+procedure TMonster.FinishScene;
+begin
+  if FLife <> mlDying then
+    Exit;
+  FLife := mlDead;
+  FStep := 0;
+  if FDef.Boss.EndsLevelOnDeath then
+    FEvents.Add(meLevelComplete);
 end;
 
 function TMonster.StrayedOut: Boolean;
@@ -2028,7 +2048,7 @@ procedure TMonster.Draw(const ASprites: TSpriteRenderer; AAlpha: Single);
 var
   Frame: Integer;
 begin
-  if (FLane.Phase = lpGone) or FGone then
+  if (FLane.Phase = lpGone) or FGone or DiesInScene then
     Exit;
   // A pickup that is not there is not drawn dying: the game draws what
   // becomes of it

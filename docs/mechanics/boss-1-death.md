@@ -1,9 +1,10 @@
 # The death of TEK-R1
 
-Status: stage 1 built (3.0.147), stage 2 to come. The look is settled on a
+Status: built (3.0.147, 3.0.148), to be judged live. The look was settled on a
 stand, a page that draws the scene by the game's own means: triangles with
 a texture and a colour in each corner, blend or add, a render target. The
-stand is the reference, number for number. This takes TEK-R1 out of
+stand is the reference, number for number: `tools/disc-death/stand`, open
+`index.html`. This takes TEK-R1 out of
 `plans/cinematics.md`: its death is drawn by code, not by a video.
 
 ## Why it dies like this
@@ -55,12 +56,61 @@ Nothing in it knows the disc; the Ram and the train can use it.
   something bends it. The HUD is neither bent nor dimmed; the bars beside
   the frame are dimmed with it (`DimBars`).
 
-## Stage 2: the disc itself
-The rings, the field, the vortex, the blast, the eye and its way to a real
-floor (over a pit it just falls), the frame of the blow, the sound, the
-victory held till the blast, the boss's death wired to all of it.
+## Stage 2: the disc itself (3.0.148)
+`Game/DiscDeath/`, all of it drawn from the clock: the same second shows
+the same picture.
+- **`DiscDeath.Scene`** - the clock from the last shot on, the stand of the
+  rings, the light, the pull on the bullets, and the eye: a body that falls
+  to what is solid, hops, rolls toward the hero and stops short of him.
+  Over a pit nothing catches it. It draws nothing.
+- **`DiscDeath.Rings`, `.Storm`, `.Blast`** - what is drawn; **`.Painter`** -
+  in what order, and the frame of the blow; **`.Space`** - a ring in depth;
+  **`.Art`** - the pictures by name. **`Core/Render.Strokes`** hands the
+  triangles to the card in runs of one texture.
+- It lies over the bent and darkened world and is not bent with it. The
+  rings need no sorting: far half of the outer, far half of the inner, the
+  hub, the near halves.
+- `TFrameTarget.AddLight` - the light of the disc and of the blast: the
+  bent frame added over itself, so what is lit gets brighter and the dark
+  stays dark.
+- **The pictures** are made by `tools/disc-death/build_set.py` and live in
+  `boss1-disc.mset` with the disc's own; **the sounds** by
+  `tools/sounds/discdeath.py`: the charge and the blast are two files, so
+  the blast is heard on its tick.
+
+### In the game
+- `"deathScene": true` of the boss in monsters.json turns it on. Without
+  it the boss dies as in 2008: the death frames and the fan.
+- The last shot: a wreck's blast, the music fades, the scene starts
+  (`TMoonGame.BeginDiscDeath`). The robot is dying and is not drawn by
+  itself.
+- Till a third of a second past the blow the monsters, their bullets'
+  makers and the events of the screen stand (`HoldsWorld`); the pads fly
+  on. The hero is spared for two seconds past the blow, in a pit too.
+- Dead iron takes his bullets in sparks; from the waking on the vortex
+  bends them in, and they are drawn as lights over the dark.
+- The blow (`StrikeDiscBlow`): the monsters' bullets are gone, the pads
+  rock, the score, the caption, the suit off, the victory track and the
+  400 ticks to the next level.
+- Q strikes the disc of the screen down where it is.
+
+### Not taken from the stand
+- The hero does not brace and is not thrown back: he is the player's.
+- The pads are not pulled in by themselves: the bend does it to the eye.
+  At the blow they rock.
+- The violet of the rock does not wake, the lamps of the pads do not fail.
 
 ## Journal
+
+### 3.0.148: the disc itself (2026-12-25)
+- The scene's units, the bend and the upheaval were built with Free Pascal
+  outside the game, over a still of the arena and through SDL's OpenGL:
+  that is where their picture was looked at first. The wiring in
+  `TMoonGame` was not: it is compiled and run by the author.
+- SDL's software renderer turns a mesh cell that happens to be a rectangle
+  into a plain copy and loses its color there: white squares about the
+  heart. It is the stand-in's fault, not the game's: the cards draw
+  triangles.
 
 ### 3.0.147: the bend and the pace (2026-12-25)
 - The bend's numbers were taken off the stand's grid and stand in

@@ -7,6 +7,21 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-25: **3.0.148 - the death of TEK-R1.** The boss of level 1 dies in
+a scene drawn live by code (`boss-1-death.md`): the rim runs down and then
+the other way, the rings part and lock, a vortex, a field and lightning to
+the pads and the ground, all of it falls into a point, the frame of the
+blow in black and white, the blast with its beams, plates and wave through
+the bent frame, and the eye that drops, rolls to the hero, looks at him
+and goes out (`Game/DiscDeath/`, seven units, new; `Render.Strokes`,
+new). The hero walks and shoots all along: his bullets go into the vortex,
+nothing wounds him, the rest of the screen stands still till the blow.
+The victory comes with the blow, and the fan of 1760 shards of 2008 is not
+fired in this death (`deathScene` in monsters.json). The pictures are in
+`boss1-disc.mset` (`tools/disc-death/build_set.py`), the sounds are new
+(`tools/sounds/discdeath.py`). Q strikes the disc down at once. Tests:
+`Tests.DiscDeath.Scene` (15).
+
 2026-12-25: **3.0.147 - the bend and the pace.** The first stage of the
 death of TEK-R1 (`boss-1-death.md`), seen in play only by the debug key
 Q. The whole world under the HUD can be bent about a point: a well that

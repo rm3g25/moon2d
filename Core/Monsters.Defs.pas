@@ -94,6 +94,9 @@ type
 
   TBossDef = record
     EndsLevelOnDeath: Boolean;
+    // It dies in a scene the game plays (DiscDeath.Scene), not in the death
+    // frames and the fan of 2008. A disc's only
+    DeathScene: Boolean;
     SpawnEveryTicks: Integer;
     SpawnScreen: Integer;
     SpawnTable: TArray<TSpawnEntry>;
@@ -767,6 +770,7 @@ begin
   begin
     Result.Boss.EndsLevelOnDeath :=
       Boss.GetValue<Boolean>('endsLevelOnDeath', False);
+    Result.Boss.DeathScene := Boss.GetValue<Boolean>('deathScene', False);
     Result.Boss.RageMusic := Boss.GetValue<string>('rageMusic', '');
     Result.Boss.DodgePrize := Boss.GetValue<string>('dodgePrize', '');
     Result.Boss.SpawnEveryTicks := Boss.GetValue<Integer>('spawnEveryTicks');

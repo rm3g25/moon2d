@@ -642,6 +642,9 @@ type
     // rocks
     procedure Shove(AScreen: Integer; const ABlow: TPadBlow;
       const AFence: TPadFence);
+    // A blast felt by the whole screen: every standing pad of it rocks,
+    // where it is and for so many ticks
+    procedure Rock(AScreen, ATicks: Integer);
     // The pads of one layer. The game draws the deep ones first, then
     // what hangs on them, then the ones in front, which pass before both.
     procedure Draw(AScreen: Integer; AAlpha: Single; ALayer: TPadLayer);
@@ -1726,6 +1729,12 @@ begin
     else
       Break;
   Pad.Knock(KnockX, KnockY, ABlow.Ticks);
+end;
+
+procedure TPadWorld.Rock(AScreen, ATicks: Integer);
+begin
+  for var Pad in Standing(AScreen) do
+    Pad.Knock(0, 0, ATicks);
 end;
 
 function TPadWorld.FindWearer(const ATag: string;

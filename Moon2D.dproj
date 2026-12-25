@@ -208,6 +208,7 @@
         <DCCReference Include="Core\Render.Dynamics.pas"/>
         <DCCReference Include="Core\Render.Shake.pas"/>
         <DCCReference Include="Core\Render.Bend.pas"/>
+        <DCCReference Include="Core\Render.Strokes.pas"/>
         <DCCReference Include="Core\Render.Target.pas"/>
         <DCCReference Include="Core\Render.Flare.pas"/>
         <DCCReference Include="Game\Hero.pas"/>
@@ -273,6 +274,13 @@
         <DCCReference Include="Game\Game.Gate.pas"/>
         <DCCReference Include="Game\Game.Titles.pas"/>
         <DCCReference Include="Game\Game.Upheaval.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Space.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Scene.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Rings.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Storm.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Blast.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Painter.pas"/>
+        <DCCReference Include="Game\DiscDeath\DiscDeath.Art.pas"/>
         <DCCReference Include="Game\Game.FarPlane.pas"/>
         <DCCReference Include="Game\Game.Fangs.pas"/>
         <DCCReference Include="Game\Game.Explosions.pas"/>

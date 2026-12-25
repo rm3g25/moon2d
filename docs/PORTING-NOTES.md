@@ -1,9 +1,11 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-25: **3.0.147 - the bend and the pace**: stage 1 of the
-death of TEK-R1 drawn by code (`boss-1-death.md`) - the frame bent about a
-point and the world slowed, seen by the debug key Q; next - stage 2, the
-disc itself. Before it, **3.0.146 - points for the gravel acts**: an act
+Status at 2026-12-25: **3.0.148 - the death of TEK-R1**: the boss of level
+1 dies in a scene drawn live by code (`boss-1-death.md`) - the rings, the
+vortex, the blast through the bent frame, the eye that outlives them; the
+debug key Q strikes it down at once. Next - what the live run finds in it.
+Before it, **3.0.147 - the bend and the pace**: stage 1 of the same - the
+frame bent about a point and the world slowed. Before it, **3.0.146 - points for the gravel acts**: an act
 of the gravel trial cleared and a head of the Ram pay 25/15/10 by the
 grade (`arena-2.md`, "Points for the acts"). Before it, **3.0.145 - the
 moon orbs past the stone**: the
@@ -95,6 +97,8 @@ about responsibility, not paths.
 | Sdl2.Core | Minimal SDL2 bindings (window/render/events/mouse/textures) |
 | Game.Loop | TGameHost + fixed timestep (Gaffer), the TGameApp base; Pace (3.0.147) - the world slowed against the wall clock, the frames not |
 | Game.Upheaval | The clock of a great death (3.0.147): gather, hold, fall, dark, the blow, the wave and its echo; the frame's bend and gloom, the world's pace, the blow told once. Draws nothing, knows no boss |
+| DiscDeath.* | The death of TEK-R1 (3.0.148), Game/DiscDeath: Scene - the clock, the rings' stand, the pull on the bullets, the eye as a falling body, no drawing; Space - a ring in depth and on the frame, the dice of the flicker; Rings, Storm, Blast - what is drawn; Painter - the order and the frame of the blow; Art - the pictures of the set by name |
+| Render.Strokes | Triangles in batches (3.0.148): turned pictures, glows, soft lines, streaks, one call to the card for a run of one texture; leaves a texture its blend mode |
 | Game.Config | Two layers: the shipped bin\config.json (read only) and the player's %APPDATA%\Moon2D\settings.json (difficulty, language, full screen, the volumes, since 3.0.143 the campaign's slot - name and furthest zone; overrides key by key); tickRate=33 - the REAL rate of the original WM_Timer(20 ms) on a live Windows |
 | Render.Sprites | Texture cache from .mset sets (PNG; black color key by default, DisableColorKey and EnableLinearFilter for HD art; a name with its set, set:name), TAnimSet 8+8 from the set's sequences, TSpriteRenderer: Draw 32x32, DrawTile (a 64 px crop into a cell), DrawTurned - a fractional square with rotation and alpha. TileSize=32 UNITS and TileArtSize=64 PIXELS - do not mix them up |
 | Levels.Defs | level*.json: the grid, tiles + collisions (SolidAt), backdrops, the spriteSets/objectSets sets, static objects (Objects), dynamics (Dynamics, the list lives here), entities with overrides/triggers and a tag, events (Events), scenes (Scenes, 3.0.62), the entity shift shiftX (3.0.67), closed doors (shutDoors, DoorShutOn, 3.0.66 - the load rejects a door nothing opens, and an opening on an open screen); on load CheckEvents, CheckDynamics and CheckScenes reject a foreign screen, a tag and a parent with no carrier, a craft after its own child, a sleeping pad no scene wakes |
@@ -351,8 +355,9 @@ taking the suit off: the ring of orbs and its mercy (no suit needed), L
 - the suit's burst on the hero (no rite and no suit: the look, the
 world's freeze, the hits), U - the same burst in the moon's look. Pads:
 R - rebuild the group of pads on the hero's screen at once, Y - return
-it to its places from the level file. Q - the world bent about the
-crosshair and struck, the stages of the death of TEK-R1.
+it to its places from the level file. Q - the disc of the hero's screen, TEK-R1, struck
+down at once, to see its death; with none there, the world bent about the
+crosshair and struck, the same stages.
 NumPad 4/6/8/2 and +/- - the
 minigun muzzle tuner, NumPad 7/9/3/1 - the crosshair tuner (calibrated,
 kept in reserve), in the game O - a third of the lives of the Ram's head on the mast (and

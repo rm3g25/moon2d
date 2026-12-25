@@ -90,6 +90,10 @@ type
     procedure Close;
     // The same for a frame opened unbanked and not lowered, and bent
     procedure CloseBent(const AMesh: TBendMesh; const ABend: TBend);
+    // Right after CloseBent: the same picture once more, added on in ALight
+    // by its alpha - what is lit in the frame is lit brighter, the dark
+    // stays dark
+    procedure AddLight(const AMesh: TBendMesh; const ALight: TSdlColor);
     // Where a point of the frame, units, stands on the window after the
     // last Close
     function ScreenPoint(AX, AY: Single): TSdlFPoint;
@@ -288,6 +292,17 @@ begin
   SDL_SetTextureScaleMode(FTexture, SdlScaleModeLinear);
   SDL_RenderGeometry(FRenderer, FTexture, @Vertices[0], Length(Vertices),
     @Indices[0], Length(Indices));
+end;
+
+procedure TFrameTarget.AddLight(const AMesh: TBendMesh; const ALight: TSdlColor);
+begin
+  AMesh.Tint(ALight);
+  var Vertices := AMesh.Vertices;
+  var Indices := AMesh.Indices;
+  SDL_SetTextureBlendMode(FTexture, SdlBlendModeAdd);
+  SDL_RenderGeometry(FRenderer, FTexture, @Vertices[0], Length(Vertices),
+    @Indices[0], Length(Indices));
+  SDL_SetTextureBlendMode(FTexture, SdlBlendModeNone);
 end;
 
 // What a lowered frame bares on the window is the background, as the

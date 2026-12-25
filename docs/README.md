@@ -49,7 +49,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `campaign.md` | the campaign: levels cut into zones, one save slot, continue from any zone reached, the zone snapshots |
 | `bonus-level.md` | the bonus level: a level outside the campaign in art of its own - the room narrower than the screen, the level's own hero, monsters out of one set |
 | `boss-1.md` | the level 1 boss TEK-R1 in HD, its pilot, the damage ceiling |
-| `boss-1-death.md` | the death of TEK-R1 drawn by code: the scene, the bend of the whole frame, the pace of the world |
+| `boss-1-death.md` | the death of TEK-R1 drawn by code: the scene, the bend of the whole frame, the pace of the world, the rings, the blast and the eye |
 | `chase-backdrop.md` | the far plane of arena 3's chase: the city in the crater, its dome frames, its life, the farm; the stand and the art pipeline |
 | `engine.md` | the frame: window, frame and screen, shake, settings, unit folders, draw batching, system requirements |
 | `fans.md` | the `fan` dynamics |
