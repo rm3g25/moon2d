@@ -1684,6 +1684,71 @@
       "jolt": 0
     },
     {
+      "kind": "smoke",
+      "parent": "boss",
+      "x": 22,
+      "y": 8,
+      "tag": "bossSmoke",
+      "layer": "front",
+      "tint": [
+        58,
+        57,
+        56
+      ],
+      "endTint": [
+        72,
+        72,
+        74
+      ],
+      "intensity": 0,
+      "rate": 50,
+      "life": 1.0,
+      "size": 7,
+      "endSize": 26,
+      "opacity": 70,
+      "angle": 70,
+      "cone": 90,
+      "speed": 6,
+      "drag": 20,
+      "turbulence": 3,
+      "spin": 50,
+      "flow": "gusty",
+      "frequency": 1.5
+    },
+    {
+      "kind": "smoke",
+      "parent": "boss",
+      "x": 9,
+      "y": 21,
+      "tag": "bossBurn",
+      "layer": "front",
+      "tint": [
+        40,
+        37,
+        35
+      ],
+      "endTint": [
+        64,
+        64,
+        66
+      ],
+      "intensity": 0,
+      "rate": 60,
+      "life": 0.9,
+      "size": 6,
+      "endSize": 24,
+      "opacity": 80,
+      "angle": 160,
+      "cone": 70,
+      "speed": 8,
+      "drag": 20,
+      "turbulence": 3,
+      "spin": 60,
+      "flow": "gusty",
+      "frequency": 3,
+      "heat": 70
+    },
+    {
       "kind": "sparks",
       "parent": "boss",
       "x": 23,
@@ -5082,12 +5147,18 @@
       ]
     },
     {
-      "id": "bossSputters",
+      "id": "bossSmokes",
       "screen": 17,
       "when": "livesBelow",
       "tag": "boss",
       "lives": 200,
       "then": [
+        {
+          "action": "intensity",
+          "target": "bossSmoke",
+          "value": 60,
+          "ticks": 66
+        },
         {
           "action": "intensity",
           "target": "bossCrackle",
@@ -5097,7 +5168,7 @@
       ]
     },
     {
-      "id": "bossDiveTactics",
+      "id": "bossSmokeTactics",
       "screen": 17,
       "when": "livesBelow",
       "tag": "boss",
@@ -5111,11 +5182,16 @@
       ]
     },
     {
-      "id": "bossRageCalms",
+      "id": "bossRageClearsSmoke",
       "screen": 17,
       "when": "enraged",
       "tag": "boss",
       "then": [
+        {
+          "action": "intensity",
+          "target": "bossSmoke",
+          "value": 0
+        },
         {
           "action": "intensity",
           "target": "bossCrackle",
@@ -5184,12 +5260,18 @@
       ]
     },
     {
-      "id": "bossRageSputters",
+      "id": "bossRageSmokes",
       "screen": 17,
       "when": "livesBelow",
       "tag": "boss",
       "lives": 100,
       "then": [
+        {
+          "action": "intensity",
+          "target": "bossSmoke",
+          "value": 60,
+          "ticks": 66
+        },
         {
           "action": "intensity",
           "target": "bossCrackle",
@@ -5214,12 +5296,24 @@
       ]
     },
     {
-      "id": "bossShortsOut",
+      "id": "bossBurns",
       "screen": 17,
       "when": "livesBelow",
       "tag": "boss",
       "lives": 45,
       "then": [
+        {
+          "action": "intensity",
+          "target": "bossSmoke",
+          "value": 100,
+          "ticks": 33
+        },
+        {
+          "action": "intensity",
+          "target": "bossBurn",
+          "value": 100,
+          "ticks": 33
+        },
         {
           "action": "intensity",
           "target": "bossSparks",
@@ -5247,7 +5341,7 @@
       ]
     },
     {
-      "id": "bossHuntTactics",
+      "id": "bossBurnTactics",
       "screen": 17,
       "when": "livesBelow",
       "tag": "boss",

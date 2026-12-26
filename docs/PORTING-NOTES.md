@@ -1,6 +1,7 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-26: **3.0.151 - the rage of TEK-R1**: two rows of lives,
+Status at 2026-12-26: **3.0.152 - the smoke of the wounds is back** on
+TEK-R1, as it was in 3.0.150. Before it, **3.0.151 - the rage of TEK-R1**: two rows of lives,
 and between them the rim whirls up, the shell bursts and the bare eye
 gathers it back with lightning (`boss-1-rage.md`); its lives are the long
 bar along the top of the screen. Q shows the rage, and pressed again the
@@ -107,7 +108,7 @@ about responsibility, not paths.
 | Game.Upheaval | The clock of a great death (3.0.147): gather, hold, fall, dark, the blow, the wave and its echo; the frame's bend and gloom, the world's pace, the blow told once. Draws nothing, knows no boss |
 | DiscDeath.* | The death of TEK-R1 (3.0.148), Game/DiscDeath: Scene - the clock, the rings' stand, the pull on the bullets, the eye as a falling body, no drawing; Space - a ring in depth and on the frame, the dice of the flicker; Rings, Storm, Blast, Fire - what is drawn; Painter - the order and the frame of the blow; Art - the pictures of the set by name |
 | Game.BossBar | The lives of a boss of the field as the bar along the top (3.0.151): the row it fights on, its fall in and its going up; drawn by Hud.HullBar |
-| DiscRage.* | The rage of TEK-R1 (3.0.151), Game/DiscRage: Scene - the clock, the ways of the six plates, no drawing; Painter - the plates, the lightning, the two blasts, the heat and the smoke till its death |
+| DiscRage.* | The rage of TEK-R1 (3.0.151), Game/DiscRage: Scene - the clock, the ways of the six plates, no drawing; Painter - the plates, the lightning, the two blasts, the smoke of the gathering, the heat till its death |
 | Render.Strokes | Triangles in batches (3.0.148): turned pictures, glows, soft lines, streaks, one call to the card for a run of one texture; leaves a texture its blend mode |
 | Game.Config | Two layers: the shipped bin\config.json (read only) and the player's %APPDATA%\Moon2D\settings.json (difficulty, language, full screen, the volumes, since 3.0.143 the campaign's slot - name and furthest zone; overrides key by key); tickRate=33 - the REAL rate of the original WM_Timer(20 ms) on a live Windows |
 | Render.Sprites | Texture cache from .mset sets (PNG; black color key by default, DisableColorKey and EnableLinearFilter for HD art; a name with its set, set:name), TAnimSet 8+8 from the set's sequences, TSpriteRenderer: Draw 32x32, DrawTile (a 64 px crop into a cell), DrawTurned - a fractional square with rotation and alpha. TileSize=32 UNITS and TileArtSize=64 PIXELS - do not mix them up |

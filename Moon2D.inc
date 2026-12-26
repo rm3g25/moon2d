@@ -16,9 +16,10 @@
 // DEBUGKEYS - the developer keyboard: PgUp/PgDn browse screens, T tile
 // inspector, F font atlas, N font filtering, G defensive aura, M music
 // mute, P screen pictures for repainting, R rebuild of the screen's pad
-// group, Y its flight back to the level file's places, V/B trailer
-// frames (B in play: 50 points at once, a reward on the next tick),
-// numpad tuners for the minigun muzzle and the crosshair.
+// group, Y its flight back to the level file's places, Q the world bent
+// about the crosshair and struck, V/B trailer frames (B in play: 50
+// points at once, a reward on the next tick), numpad tuners for the
+// minigun muzzle and the crosshair.
 //
 // Off since 2.1.1: releases were being built from the Debug
 // configuration and carried the whole keyboard into shipping archives.

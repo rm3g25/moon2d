@@ -7,6 +7,12 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-26: **3.0.152 - the smoke of the wounds is back.** TEK-R1 smokes
+the more the more it is hurt, as before 3.0.151, which had taken that away
+by mistake: `bossSmoke` and `bossBurn` of level1.json and the events that
+light them are those of 3.0.150, names and all. The rage's own smoke stays
+only in the gathering of the shell.
+
 2026-12-26: **3.0.151 - the rage of TEK-R1.** The boss of level 1 has two
 rows of lives, 280 and 120 of the same 400 (`boss-1-rage.md`). The first
 shot down to nothing, it stops, whirls its rim up into a red blur and

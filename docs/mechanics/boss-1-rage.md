@@ -32,9 +32,10 @@ its plates apart, white heat between them.
 - While it changes it does not fight, cannot be wounded and does not ram.
   Shots spark off the hub and fly through where the shell was.
 - The plates apart and the heat stay till it dies.
-- **It smokes only while it is put together.** Whole it never does, in
-  either row: `bossSmoke` and `bossBurn` are gone from level1.json, and
-  what is left tells its wounds - the wear, the sparks, the lightning.
+- **Its smoke tells its wounds**, as it always did: `bossSmoke` below 200
+  lives, out with the rage, back below 100, and with `bossBurn` in full
+  below 45 (level1.json). The scene adds smoke of its own only while the
+  shell is gathered.
 - **The lives are the bar along the top** (`Game.BossBar`, drawn by the
   Ram's `Hud.HullBar`), not a row over the robot: in the thirds' colours,
   green, amber, red, in either row alike.
@@ -78,6 +79,11 @@ its plates apart, white heat between them.
   thrown off its place holds up the arena's rebuild, which starts there.
 
 ## Journal
+
+### 3.0.152 (2026-12-26)
+- 3.0.151 took the smoke of the wounds away with the scene's own, by a
+  misreading: only the trail that never stopped was too much. The smokes
+  of level1.json are back as they were in 3.0.150.
 
 ### 3.0.151, after the live run (2026-12-26)
 - The live run: the first blast looked thin after the speed of the fight,

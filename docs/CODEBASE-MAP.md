@@ -10121,8 +10121,10 @@ straysLeave, skyFall, press - see `Levels.Events`; the med lab hint,
   (vacuum: no lift, little drag), a fall of sparks from the breach
   (`sparks`, back layer, no collision: slow, far, fading on the way down,
   a small arc every couple of seconds; tagged `satelliteSparks`,
-  intensity 0, spells of about 7 seconds with pauses of about 3),
-  a spark source on the boss (tagged `boss`; `bossSparks`, front layer, bouncing,
+  intensity 0, spells of about 7 seconds with pauses of about 3), two
+  smokes hung on the boss (tagged
+  `boss`; `bossSmoke`, `bossBurn` with heat, front layer, intensity 0) and
+  a spark source beside them (`bossSparks`, front layer, bouncing,
   intensity 0),
   four lamps on the boss's disc (`turns`, front layer, in the two sockets
   of the ring art: a blue pulsing pair `bossLamp` and a red flashing pair
@@ -10154,12 +10156,14 @@ straysLeave, skyFall, press - see `Levels.Events`; the med lab hint,
   entering 16 (`satelliteSparks16`, 40 ticks later) to 45%, on entering
   17 (`satelliteSparks17`) to 100%.
   On screen
-  17: enraged -
-  (`bossRageLamps`) the blue lamps fade out, the red in,
+  17: livesBelow 200 - bossSmoke to 60%; enraged -
+  bossSmoke off, and (`bossRageLamps`) the blue lamps fade out, the red in,
   over 20 ticks, and (`bossRageSparks`) bossSparks light to 50%;
-  livesBelow 45 - bossSparks to 100%. The boss has no smoke here since
-  3.0.151. Its tactics: dives below 200 (`bossDiveTactics`), rams in its
-  rage (`bossRageTactics`), hunts below 45 (`bossHuntTactics`); in the rage the arena is rebuilt too
+  livesBelow 100 (`bossRageSmokes`) - bossSmoke to 60% again;
+  livesBelow 45 - bossSmoke, bossBurn and bossSparks to 100%. The boss's
+  tactics ride the same moments (`bossSmokeTactics`,
+  `bossRageTactics`, `bossBurnTactics`): dives while it smokes, rams in
+  its rage, hunts once it burns; in the rage the arena is rebuilt too
   (`bossRageRebuilds`: rebuild `arena17`), and once the boss is dead the
   pads fly back to the level file's places (3.0.39,
   `bossDeadArenaRestores`: allDead of `boss`, 100 ticks later, restore
