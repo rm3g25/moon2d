@@ -18,7 +18,7 @@ interface
 
 uses
   Sdl2.Core, Render.Strokes, DiscDeath.Scene, DiscDeath.Rings, DiscDeath.Storm,
-  DiscDeath.Blast;
+  DiscDeath.Fire, DiscDeath.Blast;
 
 type
   TDiscDeathArt = record

@@ -1,13 +1,17 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-26: **3.0.150 - the pads and the blast**: the blow of the
+Status at 2026-12-26: **3.0.151 - the rage of TEK-R1**: two rows of lives,
+and between them the rim whirls up, the shell bursts and the bare eye
+gathers it back with lightning (`boss-1-rage.md`); its lives are the long
+bar along the top of the screen. Q shows the rage, and pressed again the
+death.
+Before it, **3.0.150 - the pads and the blast**: the blow of the
 disc lets go of what the vortex had drawn in and sets the pads swinging. Before it,
 **3.0.149 - what falls on a pad rides it**: the
 shards of a blast and the eye of the disc. Before it, **3.0.148 - the death of TEK-R1**: the boss of level
 1 dies in a scene drawn live by code (`boss-1-death.md`) - the rings, the
 vortex, the blast through the bent frame, the eye that outlives them; the
-debug key Q strikes it down at once; judged live and taken. An idea with
-no shape yet: the rage of the boss redone in the same style.
+debug key Q strikes it down; judged live and taken.
 Before it, **3.0.147 - the bend and the pace**: stage 1 of the same - the
 frame bent about a point and the world slowed. Before it, **3.0.146 - points for the gravel acts**: an act
 of the gravel trial cleared and a head of the Ram pay 25/15/10 by the
@@ -101,7 +105,9 @@ about responsibility, not paths.
 | Sdl2.Core | Minimal SDL2 bindings (window/render/events/mouse/textures) |
 | Game.Loop | TGameHost + fixed timestep (Gaffer), the TGameApp base; Pace (3.0.147) - the world slowed against the wall clock, the frames not |
 | Game.Upheaval | The clock of a great death (3.0.147): gather, hold, fall, dark, the blow, the wave and its echo; the frame's bend and gloom, the world's pace, the blow told once. Draws nothing, knows no boss |
-| DiscDeath.* | The death of TEK-R1 (3.0.148), Game/DiscDeath: Scene - the clock, the rings' stand, the pull on the bullets, the eye as a falling body, no drawing; Space - a ring in depth and on the frame, the dice of the flicker; Rings, Storm, Blast - what is drawn; Painter - the order and the frame of the blow; Art - the pictures of the set by name |
+| DiscDeath.* | The death of TEK-R1 (3.0.148), Game/DiscDeath: Scene - the clock, the rings' stand, the pull on the bullets, the eye as a falling body, no drawing; Space - a ring in depth and on the frame, the dice of the flicker; Rings, Storm, Blast, Fire - what is drawn; Painter - the order and the frame of the blow; Art - the pictures of the set by name |
+| Game.BossBar | The lives of a boss of the field as the bar along the top (3.0.151): the row it fights on, its fall in and its going up; drawn by Hud.HullBar |
+| DiscRage.* | The rage of TEK-R1 (3.0.151), Game/DiscRage: Scene - the clock, the ways of the six plates, no drawing; Painter - the plates, the lightning, the two blasts, the heat and the smoke till its death |
 | Render.Strokes | Triangles in batches (3.0.148): turned pictures, glows, soft lines, streaks, one call to the card for a run of one texture; leaves a texture its blend mode |
 | Game.Config | Two layers: the shipped bin\config.json (read only) and the player's %APPDATA%\Moon2D\settings.json (difficulty, language, full screen, the volumes, since 3.0.143 the campaign's slot - name and furthest zone; overrides key by key); tickRate=33 - the REAL rate of the original WM_Timer(20 ms) on a live Windows |
 | Render.Sprites | Texture cache from .mset sets (PNG; black color key by default, DisableColorKey and EnableLinearFilter for HD art; a name with its set, set:name), TAnimSet 8+8 from the set's sequences, TSpriteRenderer: Draw 32x32, DrawTile (a 64 px crop into a cell), DrawTurned - a fractional square with rotation and alpha. TileSize=32 UNITS and TileArtSize=64 PIXELS - do not mix them up |

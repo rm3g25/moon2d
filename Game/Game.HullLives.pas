@@ -63,6 +63,8 @@ type
     // while it is.
     Hot: Boolean;
     Pulse: Single;
+    // The colours in full, no pulse to them
+    Steady: Boolean;
   end;
 
   THullLives = class
@@ -83,7 +85,6 @@ type
     FWindow: TDamageWindow;
     FCapShare: Single;
     FCapTicks: Integer;
-    function LitAt(ATicks: Integer): Integer;
   public
     constructor Create;
     destructor Destroy; override;
@@ -114,6 +115,9 @@ type
     property Lives: Integer read FLives;
     property FullLives: Integer read FFullLives;
   end;
+
+// Cells lit so far, so many ticks after the bar began to come down
+function BarLitAt(ATicks: Integer): Integer;
 
 implementation
 
@@ -193,7 +197,7 @@ begin
   FLastRetireTicks := 0;
 end;
 
-function THullLives.LitAt(ATicks: Integer): Integer;
+function BarLitAt(ATicks: Integer): Integer;
 begin
   var Booted := ATicks - HullBarDropTicks;
   if Booted <= 0 then
@@ -223,7 +227,8 @@ begin
   if FTicks >= HullBarDropTicks + HullBarBootTicks then
     Exit;
   Inc(FTicks);
-  Result := LitAt(FTicks) div HullBarKeyCells > LitAt(FLastTicks) div HullBarKeyCells;
+  Result := BarLitAt(FTicks) div HullBarKeyCells >
+    BarLitAt(FLastTicks) div HullBarKeyCells;
 end;
 
 function THullLives.Wound: Boolean;
@@ -254,7 +259,7 @@ begin
     var Left: Single := 1 - Gone / HullBarDropTicks;
     Result.Drop := Min(Result.Drop, Left);
   end;
-  Result.Lit := LitAt(FTicks);
+  Result.Lit := BarLitAt(FTicks);
   Result.Share := FLives / FFullLives;
   Result.HitTicks := FHitTicks;
   Result.Hot := FHot;

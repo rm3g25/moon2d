@@ -7,6 +7,23 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-26: **3.0.151 - the rage of TEK-R1.** The boss of level 1 has two
+rows of lives, 280 and 120 of the same 400 (`boss-1-rage.md`). The first
+shot down to nothing, it stops, whirls its rim up into a red blur and
+bursts into six plates; a dark eye hangs, lights, takes the plates back
+with lightning, each filling a sixth of the second row, blazes up and
+fights on red-hot, its heat beating through the seams. The hero is free all along; the robot meanwhile neither
+fights nor is wounded. The fan of 2008, the rage track and the arena's
+rebuild come with the blaze (`rageScene` in monsters.json;
+`Game/DiscRage/`, two units, new; `DiscDeath.Fire`, new, out of
+`DiscDeath.Blast`; sounds `tools/sounds/discrage.py`). A boss's lives are
+no longer a row over it: they are the long bar along the top of the
+screen, as the hull of the Ram has (`Game.BossBar`, new). The robot smokes
+only while it is put together: `bossSmoke` and `bossBurn` are gone from
+level1.json, and the events that lit them bear new names (`lightning.md`).
+Q empties the first row, then kills. Tests: `Tests.DiscRage.Scene` (10),
+`Tests.Game.BossBar` (8), five more in `Tests.Monsters.Damage`.
+
 2026-12-26: **3.0.150 - the pads and the blast.** The blow of the disc
 throws every pad of the screen away from it, all by as much, and the pad
 swings about its place for up to five seconds, all that stands on it with

@@ -20,7 +20,7 @@ function DeathArtOf(AArt: TDiscArt): TDiscDeathArt;
 implementation
 
 uses
-  System.SysUtils, DiscDeath.Storm;
+  System.SysUtils, DiscDeath.Fire;
 
 function DeathArtOf(AArt: TDiscArt): TDiscDeathArt;
 begin

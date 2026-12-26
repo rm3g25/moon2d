@@ -52,6 +52,7 @@ type
     Center: TSdlFPoint; // where the disc stands
     Hero: TSdlFPoint; // what the eye follows
     SpinScale: Single; // 1 at the base step, more as the step grows
+    Brisk: Boolean; // the rim takes a new speed almost at once
     Wear: Single; // 0..1, how battered
     Charge: Single; // 0..1, how close the next shot is
   end;
@@ -73,7 +74,10 @@ type
     FLastPose: TDiscPose;
     FSpinRate: Single; // degrees a tick, clockwise
     FWear: Single;
-    procedure TurnRim(ASpinScale: Single);
+    FBare: Boolean;
+    FEyeLit: Boolean;
+    procedure DrawRim(const ASprites: TSpriteRenderer; const AShown: TDiscPose);
+    procedure TurnRim(const ADrive: TDiscDrive);
     procedure FollowHero(const AHero: TSdlFPoint);
     function PoseAt(AAlpha: Single): TDiscPose;
   public
@@ -88,6 +92,10 @@ type
     property LastPose: TDiscPose read FLastPose;
     property SpinRate: Single read FSpinRate; // degrees a tick, clockwise
     property Art: TDiscArt read FArt;
+    // The hub and the eye alone: the rim is a scene's to draw (DiscRage)
+    property Bare: Boolean read FBare write FBare;
+    // The sensor glows; put out while the robot is as good as dead
+    property EyeLit: Boolean read FEyeLit write FEyeLit;
   end;
 
 implementation
@@ -98,6 +106,7 @@ uses
 const
   // A tick of spin closes this share of the gap to the wanted rate: the
   // disc spins up from a standstill and into its rage in about a second
+  BriskEase = 0.25;
   SpinEase = 0.06;
   IrisEase = 0.2;
   // Closer than this the eye has no direction to look in
@@ -178,6 +187,7 @@ begin
   inherited Create;
   FDef := ADef;
   FArt := AArt;
+  FEyeLit := True;
   FPose.Center := ACenter;
   FLastPose := FPose;
 end;
@@ -186,7 +196,7 @@ procedure TDisc.Tick(const ADrive: TDiscDrive);
 begin
   FLastPose := FPose;
   FPose.Center := ADrive.Center;
-  TurnRim(ADrive.SpinScale);
+  TurnRim(ADrive);
   FollowHero(ADrive.Hero);
   FWear := ADrive.Wear;
 
@@ -196,10 +206,13 @@ begin
 end;
 
 // JSON spin runs counterclockwise, SDL turns clockwise
-procedure TDisc.TurnRim(ASpinScale: Single);
+procedure TDisc.TurnRim(const ADrive: TDiscDrive);
 begin
-  var WantedRate: Single := -FDef.Spin * ASpinScale;
-  FSpinRate := FSpinRate + (WantedRate - FSpinRate) * SpinEase;
+  var WantedRate: Single := -FDef.Spin * ADrive.SpinScale;
+  var Ease: Single := SpinEase;
+  if ADrive.Brisk then
+    Ease := BriskEase;
+  FSpinRate := FSpinRate + (WantedRate - FSpinRate) * Ease;
   FPose.Angle := FPose.Angle + FSpinRate;
   if Abs(FPose.Angle) > WrapDegrees then
   begin
@@ -233,21 +246,33 @@ begin
   Result.Sensor := Lerp(FLastPose.Sensor, FPose.Sensor, AAlpha);
 end;
 
+procedure TDisc.DrawRim(const ASprites: TSpriteRenderer;
+  const AShown: TDiscPose);
+begin
+  var Side: Single := FDef.Side;
+  ASprites.DrawTurned(FArt.FRim, AShown.Center, Side, AShown.Angle);
+  if FWear > 0 then
+    ASprites.DrawTurned(FArt.FRimWorn, AShown.Center, Side, AShown.Angle,
+      FWear);
+end;
+
 procedure TDisc.Draw(const ASprites: TSpriteRenderer; AAlpha: Single);
 begin
   var Shown := PoseAt(AAlpha);
   var Side: Single := FDef.Side;
-  ASprites.DrawTurned(FArt.FRim, Shown.Center, Side, Shown.Angle);
-  if FWear > 0 then
-    ASprites.DrawTurned(FArt.FRimWorn, Shown.Center, Side, Shown.Angle,
-      FWear);
+  if not FBare then
+    DrawRim(ASprites, Shown);
   ASprites.DrawTurned(FArt.FCore, Shown.Center, Side, Upright);
   if FWear > 0 then
     ASprites.DrawTurned(FArt.FCoreWorn, Shown.Center, Side, Upright, FWear);
 
   var Eye := Shifted(Shown.Center, Shown.Iris);
   ASprites.DrawTurned(FArt.FIris, Eye, Side, Upright);
-  ASprites.DrawTurned(FArt.FGloss, Shown.Center, Side, Upright);
+  // The gloss lies on the whole face, rim and all
+  if not FBare then
+    ASprites.DrawTurned(FArt.FGloss, Shown.Center, Side, Upright);
+  if not FEyeLit then
+    Exit;
 
   DrawGlow(FArt.FRenderer, FArt.FSensorGlow, Eye.X + ASprites.Origin.X,
     Eye.Y + ASprites.Origin.Y,

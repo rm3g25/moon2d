@@ -670,6 +670,7 @@
       "boss": {
         "endsLevelOnDeath": true,
         "deathScene": true,
+        "rageScene": true,
         "rageMusic": "boss1b.ogg",
         "dodgePrize": "medkit",
         "spawnEveryTicks": 170,

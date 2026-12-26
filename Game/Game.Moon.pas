@@ -33,10 +33,11 @@ uses
   Game.StoneTank, Game.Heartbeat, Game.Belt, Game.FarPlane, Render.FarPlane, Game.Fangs,
   Game.Explosions, Game.Blasts,
   Game.Impacts, Game.Eclipse, Game.Throw, Game.Hoist, Game.OrbLauncher,
-  Game.HullLives, Game.Road, Game.Barge, Game.Flock, Game.Magnet, Game.Pieces,
+  Game.HullLives, Game.BossBar, Game.Road, Game.Barge, Game.Flock, Game.Magnet, Game.Pieces,
   Game.BargeFire, Game.Charge, Game.Dive, Game.Ladder, Game.Breakup,
   Game.Wreckage, Game.Landing, Game.Gate, Game.Titles, Game.Upheaval,
-  DiscDeath.Scene, DiscDeath.Painter, DiscDeath.Art,
+  DiscDeath.Scene, DiscDeath.Painter, DiscDeath.Art, DiscRage.Scene,
+  DiscRage.Painter,
   Game.HeroOrbs, Orbs.Harvest, Orbs.Patterns, Orbs.Rite, Orbs.Burst,
   Orbs.Grip, Orbs.Shots,
   Events.Director, Scenes.Director, Hud.Charge,
@@ -156,6 +157,11 @@ type
     FDiscPainter: TDiscDeathPainter; // of the death under way, nil else
     FDyingDisc: TMonster; // whose death it is
     FDiscSound: THeldSound; // the charge, then the blast
+    // TEK-R1 between its two rows of lives, and red-hot after
+    FDiscRage: TDiscRage;
+    FRagePainter: TDiscRagePainter; // from its shell's loss to its death, nil else
+    FRagingDisc: TMonster;
+    FRageSound: THeldSound; // the eye gathering its shell
 {$IFDEF DEBUGKEYS}
     FInspect: Boolean; // T: show tile name under cursor in the title
     FShowAtlas: Boolean; // F: raw font atlas (orientation check)
@@ -217,6 +223,7 @@ type
     FOrbLauncherShroud: THeroShroud;
     FOrbLauncherShroudPainter: TShroudPainter;
     FHullLives: THullLives;
+    FBossBar: TBossBar;
     // How the orb launcher's shots are seen: black orbs riding them
     FOrbShots: TOrbShots;
     // The road of the chase, sliding under the Ram
@@ -643,6 +650,13 @@ type
     procedure TickDiscDeath;
     procedure StrikeDiscBlow;
     procedure ClearDiscDeath;
+    procedure BeginDiscRage(const ADisc: TMonster);
+    procedure TickDiscRage;
+    procedure BreakDiscShell;
+    procedure BlazeDisc;
+    procedure ClearDiscRage;
+    function DiscSeat(AAlpha: Single): TShellSeat;
+    function RageShows: Boolean;
     procedure BendIntoDisc(const ABurst: TBurst);
     function BulletStruckDeadDisc(const ABullet: TBullet): Boolean;
     procedure DrawDiscLight(AAlpha: Single);
@@ -737,6 +751,12 @@ const
   DiscFallSoundFile = 'discfall.wav';
   DiscBlastSoundFile = 'discblast.wav';
   DiscEyeSoundFile = 'disceye.wav';
+  // Its rage, tools/sounds/discrage.py: the whirl, the shell coming off,
+  // the eye gathering it, and the blaze
+  RageWhirlSoundFile = 'ragewhirl.wav';
+  RageBreakSoundFile = 'ragebreak.wav';
+  RageGatherSoundFile = 'ragegather.wav';
+  RageBlazeSoundFile = 'rageblaze.wav';
   BossCrashSoundFile = 'crash.wav';
   // An arena rebuild: the warning, a pad turning the corner of its
   // flight, two pads docking side by side. The warning is also the Ram's
@@ -1140,6 +1160,8 @@ begin
   FShake := TScreenShake.Create;
   FUpheaval := TUpheaval.Create;
   FDiscScene := TDiscScene.Create(SolidUnderPoint, PadFooting);
+  FDiscRage := TDiscRage.Create;
+  FRageSound.Channel := -1;
   FDiscSound.Channel := -1;
   FBendTarget := TFrameTarget.Create(ARenderer, FrameWidth, FrameHeight, Unbanked);
   FBendMesh := TBendMesh.Create(FrameWidth, FrameHeight);
@@ -1182,6 +1204,7 @@ begin
   FOrbLauncherCache.AttachSpriteSet(FOrbLauncherSkin);
   FOrbLauncherLying := FOrbLauncherCache.Get(OrbLauncherLyingSprite);
   FHullLives := THullLives.Create;
+  FBossBar := TBossBar.Create;
   FHullLives.CapDamage(RamDamageCapShare, RamDamageCapTicks);
   FOrbShots := TOrbShots.Create;
   FBelt := TBelt.Create;
@@ -1237,6 +1260,8 @@ begin
   FBendMesh.Free;
   FBendTarget.Free;
   FUpheaval.Free;
+  FRagePainter.Free;
+  FDiscRage.Free;
   FDiscPainter.Free;
   FDiscScene.Free;
   FShake.Free;
@@ -1270,6 +1295,7 @@ begin
   FOrbLauncherCache.Free;
   FOrbLauncherSkin.Free;
   FOrbLauncher.Free;
+  FBossBar.Free;
   FHullLives.Free;
   FOrbShots.Free;
   FBelt.Free;
@@ -1575,6 +1601,8 @@ begin
   FMonsterBullets.Clear;
   FUpheaval.Clear;
   ClearDiscDeath;
+  ClearDiscRage;
+  FBossBar.Clear;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -2027,6 +2055,7 @@ begin
   FAudio.PauseHeld(FRamRumble);
   FAudio.PauseHeld(FSpinHum);
   FAudio.PauseHeld(FDiscSound);
+  FAudio.PauseHeld(FRageSound);
   // The titles go by their track: it waits with them
   if FTitles.Running then
     FAudio.PauseMusic(0);
@@ -2044,6 +2073,7 @@ begin
   FAudio.ResumeHeld(FRamRumble);
   FAudio.ResumeHeld(FSpinHum);
   FAudio.ResumeHeld(FDiscSound);
+  FAudio.ResumeHeld(FRageSound);
   if FTitles.Running then
     FAudio.ResumeMusic(0);
 end;
@@ -2839,7 +2869,9 @@ begin
     AStand.X := Round(Monster.X);
     AStand.Y := Round(Monster.Y) - SpriteSize + Monster.DeckLift(1);
     // A body flying off the top keeps its jets: they lift it away
-    AStand.Alive := (Monster.Life = mlAlive) or Monster.Leaving;
+    // What hangs on a shell goes out with it, and is lit on the new one
+    AStand.Alive := ((Monster.Life = mlAlive) and not Monster.Transforms) or
+      Monster.Leaving;
     AStand.Spins := Monster.Disc <> nil;
     if AStand.Spins then
     begin
@@ -2908,6 +2940,10 @@ begin
   FAudio.Load(DiscFallSoundFile);
   FAudio.Load(DiscBlastSoundFile);
   FAudio.Load(DiscEyeSoundFile);
+  FAudio.Load(RageWhirlSoundFile);
+  FAudio.Load(RageBreakSoundFile);
+  FAudio.Load(RageGatherSoundFile);
+  FAudio.Load(RageBlazeSoundFile);
   FAudio.Load(BossCrashSoundFile);
   FAudio.Load(PadHumSoundFile);
   FAudio.Load(PadClickSoundFile);
@@ -3764,6 +3800,8 @@ begin
   FMonsterBullets.Clear;
   FUpheaval.Clear;
   ClearDiscDeath;
+  ClearDiscRage;
+  FBossBar.Clear;
   FExplosions.Clear;
   FBlasts.Clear;
   FImpacts.Clear;
@@ -3907,6 +3945,9 @@ begin
     if Monster.Screen <> FHero.Screen then
       Continue;
     if Monster.Life <> mlAlive then
+      Continue;
+    // A shell in pieces rams nobody
+    if Monster.Transforms then
       Continue;
 
     // Verbatim 2008 box: bounds trimmed on both sides, Y DOWNWARD
@@ -6319,6 +6360,8 @@ begin
           // then the ceremony; the ice form arrives when the rite of
           // orbs is through
           FHenshin.StartCountdown;
+        meBossBreaks:
+          BeginDiscRage(Monster);
         meBossRage:
           begin
             // 'Сменить музыку' of 2008 (868-869): the rage track loops
@@ -6329,7 +6372,8 @@ begin
             // blast, not the death's - the boss flies on
             FExplosions.Detonate(Monster.X + SpriteSize / 2,
               Monster.Y - SpriteSize / 2, ekMachine);
-            FAudio.Play(RageBlastSoundFile);
+            if not Monster.Def.Boss.RageScene then
+              FAudio.Play(RageBlastSoundFile);
           end;
         meBossWantsMinion:
           // The weighted table of AddMonstOnBoss1 (medkit counted
@@ -6396,6 +6440,7 @@ begin
     FAudio.Play(TerminalKeySoundFile);
   FVitals.Tick(FHeroHealth, FHurtCooldown > 0);
   FMarks.Tick(FHeroHealth, FHurtCooldown > 0, FHero.Screen);
+  FBossBar.Tick(BossOn(FField, FHero.Screen));
   if FBonusNagTicks > 0 then
     Dec(FBonusNagTicks);
   var SlotInsists := not FBonusLearned or (FHeroHealth <= BonusNagHealth);
@@ -6512,6 +6557,7 @@ begin
     if not FDiscScene.HoldsWorld then
       FField.Tick(FHero.Screen, Round(FHero.X), Round(FHero.Y),
         FMonsterBullets);
+    TickDiscRage;
     DrainMonsterEvents;
   end;
 
@@ -6764,6 +6810,7 @@ const
 begin
   if FDiscScene.Running then
     Exit;
+  ClearDiscRage;
   var Heart := ADisc.Disc.Pose.Center;
   FDyingDisc := ADisc;
   FDiscScene.Start(Heart, DegToRad(ADisc.Disc.Pose.Angle),
@@ -6831,6 +6878,100 @@ begin
   FDyingDisc := nil;
   FAudio.StopHeld(FDiscSound);
   FDiscSound.Channel := -1;
+end;
+
+// ---------------------------------------------------------------------------
+// The rage of the disc (DiscRage.Scene)
+// ---------------------------------------------------------------------------
+
+// Its first row of lives is gone: for all the hero can see it is dead
+procedure TMoonGame.BeginDiscRage(const ADisc: TMonster);
+const
+  MusicFadeSeconds = 0.25;
+begin
+  if ADisc.Disc = nil then
+    Exit;
+  FRagingDisc := ADisc;
+  FDiscRage.Start(ADisc.Disc.Pose.Center, RollDiceSeed);
+  FreeAndNil(FRagePainter);
+  FRagePainter := TDiscRagePainter.Create(FRenderer, FDiscRage,
+    DeathArtOf(ADisc.Disc.Art), RollDiceSeed);
+  FShake.AddTrauma(BossCrashTrauma);
+  FAudio.FadeOutMusic(MusicFadeSeconds);
+  FRageSound := FAudio.PlayHeld(RageWhirlSoundFile);
+end;
+
+// It goes on while the hero is on the robot's screen: elsewhere the robot
+// is not ticked either
+procedure TMoonGame.TickDiscRage;
+const
+  SeatTrauma = 0.3;
+begin
+  if not RageShows then
+    Exit;
+  FDiscRage.Tick(DegToRad(FRagingDisc.Disc.Pose.Angle));
+  FRagePainter.Tick(FRagingDisc.Disc.Pose.Center);
+  FRagingDisc.Whirl(FDiscRage.SpinScale);
+  if FDiscRage.Breaks then
+    BreakDiscShell;
+  if FDiscRage.Wakes then
+  begin
+    FRagingDisc.WakeEye;
+    FRageSound := FAudio.PlayHeld(RageGatherSoundFile);
+  end;
+  if FDiscRage.Seated > 0 then
+  begin
+    FRagingDisc.Gather(FDiscRage.PlatesSeated / ShellPlates);
+    FShake.AddTrauma(SeatTrauma);
+    FAudio.Play(PadClackSoundFile);
+  end;
+  if FDiscRage.Blazes then
+    BlazeDisc;
+end;
+
+procedure TMoonGame.BreakDiscShell;
+begin
+  FRagingDisc.ShedShell;
+  FExplosions.Detonate(FDiscRage.Heart.X, FDiscRage.Heart.Y, ekMachine);
+  FShake.AddTrauma(BossBlastTrauma);
+  FAudio.StopHeld(FRageSound);
+  FAudio.Play(RageBreakSoundFile);
+end;
+
+// The track, the shake and the wreck's shards come with meBossRage, as with
+// any boss
+procedure TMoonGame.BlazeDisc;
+begin
+  FAudio.StopHeld(FRageSound);
+  FAudio.Play(RageBlazeSoundFile);
+  FRagingDisc.FinishTransforming(FMonsterBullets);
+end;
+
+// Before the field is reborn, and as the death begins
+procedure TMoonGame.ClearDiscRage;
+begin
+  if not FDiscRage.Running then
+    Exit;
+  FDiscRage.Clear;
+  FreeAndNil(FRagePainter);
+  FRagingDisc := nil;
+  FAudio.StopHeld(FRageSound);
+  FRageSound.Channel := -1;
+end;
+
+function TMoonGame.RageShows: Boolean;
+begin
+  Result := FDiscRage.Running and (FRagingDisc <> nil) and
+    (FRagingDisc.Screen = FHero.Screen) and (FRagingDisc.Life = mlAlive);
+end;
+
+function TMoonGame.DiscSeat(AAlpha: Single): TShellSeat;
+begin
+  var Last := FRagingDisc.Disc.LastPose;
+  var Next := FRagingDisc.Disc.Pose;
+  Result.X := Last.Center.X + (Next.Center.X - Last.Center.X) * AAlpha;
+  Result.Y := Last.Center.Y + (Next.Center.Y - Last.Center.Y) * AAlpha;
+  Result.Angle := DegToRad(Last.Angle + (Next.Angle - Last.Angle) * AAlpha);
 end;
 
 // A bullet's picture hangs a sprite above its Y
@@ -7012,7 +7153,11 @@ begin
   FSprites.Origin := FShake.Offset(scMonsters);
   FUptakePainter.DrawBehind(FField, FHero.Screen, FSprites.Origin, AAlpha);
   FOrbLauncherShroudPainter.DrawUnder(FDynamics.Canvas, FSprites.Origin, 0, AAlpha);
+  if RageShows then
+    FRagePainter.DrawUnder(DiscSeat(AAlpha), FSprites.Origin, AAlpha);
   FField.Draw(FSprites, FHero.Screen, AAlpha);
+  if RageShows then
+    FRagePainter.DrawOver(DiscSeat(AAlpha), FSprites.Origin, AAlpha);
   FOrbLauncherShroudPainter.DrawBody(FSprites.Origin, 0, AAlpha);
   FOrbLauncherShroudPainter.DrawOver(FDynamics.Canvas, FSprites.Origin, 0, AAlpha);
   FUptakePainter.DrawLoot(FDynamics.Canvas, FField, FHero.Screen,
@@ -7198,6 +7343,7 @@ procedure TMoonGame.DrawPanels(AAlpha: Single);
 begin
   FVitals.Draw;
   FHullBar.Draw(FHullLives.Bar(AAlpha));
+  FHullBar.Draw(FBossBar.Bar(AAlpha));
   FEnergyGauge.Draw(AAlpha, FHeartbeat.Pulse(AAlpha), FEclipse.Fade(AAlpha));
   // Over the gauge: the orbs go into it
   FOrbs.DrawFeed(FDynamics.Canvas, NoShake, AAlpha);
@@ -7680,13 +7826,21 @@ begin
 end;
 
 // Q: the disc of the hero's screen struck down where it is, to see its
-// death without the fight; with none there, the frame bent alone
+// rage without the fight, and again to see its death; with none there, the
+// frame bent alone
 procedure TMoonGame.DebugKillDisc;
 begin
   for var Monster in FField.Monsters do
     if (Monster.Screen = FHero.Screen) and (Monster.Life = mlAlive) and
       Monster.Def.Boss.DeathScene then
     begin
+      if Monster.Transforms then
+        Exit;
+      if Monster.Def.Boss.RageScene and not Monster.Enraged then
+      begin
+        Monster.StrikeDownFirstRow;
+        Exit;
+      end;
       Monster.Smite(FMonsterBullets);
       BeginDiscDeath(Monster);
       Exit;

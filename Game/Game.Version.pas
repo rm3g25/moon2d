@@ -14,7 +14,7 @@ unit Game.Version;
 interface
 
 const
-  GameVersion = '3.0.150';
+  GameVersion = '3.0.151';
 
 implementation
 

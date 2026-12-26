@@ -97,11 +97,17 @@ type
   // the game loop drains these each tick.
   // meBurst follows the meDied of a body that burst by itself: no blow
   // killed it, so the game has its blast to send out
-  TMonsterEvent = (meNone, meBossWantsMinion, meHenshin, meBossRage,
-    meLevelComplete, meDied, meBossCrashed, meBossOwesPrize, meBurst);
+  // meBossBreaks: the first row of lives is gone, and the scene of the
+  // rage is to start
+  TMonsterEvent = (meNone, meBossWantsMinion, meHenshin, meBossBreaks,
+    meBossRage, meLevelComplete, meDied, meBossCrashed, meBossOwesPrize, meBurst);
 
   // Thirds of full health, the crosshair's language
   TMonsterHealthTier = (htHale, htWounded, htCritical);
+
+  // A boss that rages in a scene: whole and fighting; shot down to its
+  // second row of lives; its shell off; its eye alight, gathering it
+  TRageStage = (rsWhole, rsStruck, rsBare, rsGathering);
 
   // Where a body stands in the lane an event let it in on; lpNone for a
   // body no event let in
@@ -148,6 +154,9 @@ type
     // meHenshin is a one-shot; the event list drains every tick, so it
     // cannot remember what was already sent - this flag can
     FHenshinSent: Boolean;
+    FRageStage: TRageStage;
+    FGathered: Single; // 0..1 of the second row of lives
+    FWhirl: Single; // the rim's speed while it transforms
     FTicksSinceHit: Integer; // NeverHit until the first hit
     FFireEveryTicks: Integer;
     FBossMinionTimer: Integer;
@@ -218,6 +227,9 @@ type
     procedure FlyAway;
     procedure EnrageTankIfLow;
     procedure ProcessBossThresholds(const AEnemyBullets: TBurst);
+    procedure GoIntoRage(const AEnemyBullets: TBurst);
+    procedure TickTransforming;
+    function RowLives: Integer;
     procedure BeginDying(const AEnemyBullets: TBurst);
     function ThirdMark(AThirds: Integer): Integer;
     function FacesRight: Boolean;
@@ -288,6 +300,20 @@ type
     function DiesInScene: Boolean;
     // The scene's blow has fallen: dead, and the level is won by it
     procedure FinishScene;
+    // Between its two rows of lives: it hangs where it was struck, neither
+    // fights nor is wounded, and the scene of the game tells it on
+    function Transforms: Boolean;
+    // The first row of lives gone at once, the second whole; the last blow
+    // of the first row comes here
+    procedure StrikeDownFirstRow;
+    // The rim's speed meanwhile, 1 - as it flew at first
+    procedure Whirl(ASpinScale: Single);
+    procedure ShedShell;
+    procedure WakeEye;
+    // So much of the second row is back, 0..1
+    procedure Gather(AShare: Single);
+    // The shell is whole: the fan, and the rage
+    procedure FinishTransforming(const AEnemyBullets: TBurst);
     // Out at the right edge, where a patrol turns, or below the screen
     function StrayedOut: Boolean;
     // The body is put at AX, AY as if just born there: falling, nothing
@@ -367,6 +393,8 @@ type
     property Lives: Integer read FLives;
     property LivesAll: Integer read FLivesAll;
     property Enraged: Boolean read FEnraged;
+    // How full the row of lives is it fights on, or gathers, 0..1
+    function RowShare: Single;
     property Direction: Boolean read FDirection;
     property TicksSinceHit: Integer read FTicksSinceHit;
     property Disc: TDisc read FDisc;
@@ -534,12 +562,12 @@ const
   BossRageFireRate = 1;
   EnragedMinionTicks = 100; // rage shortens the reinforcement interval
   NeverHit = -1;
+  BareSide = 14; // of a disc without its shell, units
 
   // Texture pixels, 2 a unit; a frame wider than this is HD art
   Frame2008Side = 64;
 
-  // A wrecked machine smokes like the boss before his rage (bossSmoke of
-  // level 1 at 60%, but straight up - the point mirrors with the art):
+  // A wrecked machine smokes straight up - the point mirrors with the art:
   // enough to notice, not enough to hide the fight. Unlit until the last
   // third. The point is for a machine drawn by its frames - the engine
   // deck of the tank's; a hull brings its own.
@@ -648,6 +676,9 @@ begin
   FLivesAll := FLives;
   FLivesBorn := FLives;
   FRageLives := RoundHalfUp(BossRageLives * ALivesScale);
+  // The first row is the lives above the rage's
+  if FDef.Boss.RageScene then
+    FLivesAll := FLives - FRageLives;
 
   FStep := ADef.Movement.Speed;
   if APlacement.Overrides.HasSpeed then
@@ -792,7 +823,7 @@ begin
     Exit;
 
   var Spot := BodyPoint(FBodySmoke.X, FBodySmoke.Y, FDef.Hull.Smoke);
-  FSmoke.Tick(Spot.X, Spot.Y, FLife = mlAlive);
+  FSmoke.Tick(Spot.X, Spot.Y, (FLife = mlAlive) and not Transforms);
 end;
 
 procedure TMonster.TickSparks;
@@ -801,7 +832,7 @@ begin
     Exit;
 
   var Spot := BodyPoint(WreckSparksX, WreckSparksY, FDef.Hull.Sparks);
-  FSparks.Tick(Spot.X, Spot.Y, FLife = mlAlive);
+  FSparks.Tick(Spot.X, Spot.Y, (FLife = mlAlive) and not Transforms);
 end;
 
 procedure TMonster.TickShort;
@@ -816,7 +847,7 @@ begin
   end;
 
   var Spot := BodyPoint(WreckShortX, WreckShortY, FDef.Hull.Sparks);
-  FShort.Tick(Spot.X, Spot.Y, FLife = mlAlive);
+  FShort.Tick(Spot.X, Spot.Y, (FLife = mlAlive) and not Transforms);
 end;
 
 procedure TMonster.DrawSmoke(const ACanvas: TDynamicCanvas;
@@ -851,6 +882,15 @@ begin
     Drive.SpinScale := FPilot.SpinScale(Drive.SpinScale);
   Drive.Wear := Wear(FDef.Disc.WearFull);
   Drive.Charge := ShotCharge;
+  Drive.Brisk := Transforms;
+  if Transforms then
+  begin
+    Drive.SpinScale := FWhirl;
+    Drive.Charge := Ord(FRageStage = rsGathering);
+    // Dead, it looks at nothing
+    if FRageStage <> rsGathering then
+      Drive.Hero := Drive.Center;
+  end;
   FDisc.Tick(Drive);
 end;
 
@@ -917,6 +957,10 @@ end;
 
 function TMonster.HitBox: TSdlFRect;
 begin
+  // With its shell off a shot has the hub to hit, and flies through the
+  // rest
+  if FRageStage in [rsBare, rsGathering] then
+    Exit(BoxAround(ArtCenter, BareSide, BareSide));
   if FDisc <> nil then
     Exit(BoxAround(ArtCenter, FDef.Disc.Side, FDef.Disc.Side));
   if FHull <> nil then
@@ -1042,11 +1086,26 @@ begin
   Result := Round(FLivesAll * AThirds / 3);
 end;
 
+// What is left of the row of lives it fights on
+function TMonster.RowLives: Integer;
+begin
+  Result := FLives;
+  if FDef.Boss.RageScene and not FEnraged then
+    Result := FLives - FRageLives;
+end;
+
+function TMonster.RowShare: Single;
+begin
+  if Transforms then
+    Exit(FGathered);
+  Result := EnsureRange(RowLives / Max(1, FLivesAll), 0.0, 1.0);
+end;
+
 function TMonster.HealthTier: TMonsterHealthTier;
 begin
-  if FLives > ThirdMark(2) then
+  if RowLives > ThirdMark(2) then
     Result := htHale
-  else if FLives > ThirdMark(1) then
+  else if RowLives > ThirdMark(1) then
     Result := htWounded
   else
     Result := htCritical;
@@ -1073,7 +1132,7 @@ begin
   end;
   if Upper <= Lower then
     Exit(1);
-  Result := EnsureRange((FLives - Lower) / (Upper - Lower), 0.0, 1.0);
+  Result := EnsureRange((RowLives - Lower) / (Upper - Lower), 0.0, 1.0);
 end;
 
 function TMonster.HitWithin(ATicks: Integer): Boolean;
@@ -1681,12 +1740,17 @@ begin
   FHeroX := AHeroX;
   FHeroY := AHeroY;
   Inc(FAgeTicks);
+  if FTicksSinceHit <> NeverHit then
+    Inc(FTicksSinceHit);
+  if Transforms then
+  begin
+    TickTransforming;
+    Exit;
+  end;
   var BeforeRide := FX;
   RideDeck;
   FCarriedX := FX - BeforeRide;
   SlideThrown;
-  if FTicksSinceHit <> NeverHit then
-    Inc(FTicksSinceHit);
   if FDamageWindow <> nil then
     FDamageWindow.Advance;
 
@@ -1794,15 +1858,11 @@ begin
 end;
 
 procedure TMonster.ProcessBossThresholds(const AEnemyBullets: TBurst);
-const
-  // The rage wave is the shared k/t fan wearing the 2008 rage numbers
-  // (24x44, slow fragments) - the header's 'one template' claim holds
-  RageWave: TFanShape = (Rows: 24; Cols: 44; BaseSpeed: 2; SpeedSpread: 2);
 begin
   if FDef.Category <> mcBoss then
     Exit;
 
-  if (FLives < FLivesAll * 2 / 3) and not FHenshinSent then
+  if (FLives < FLivesBorn * 2 / 3) and not FHenshinSent then
   begin
     // Checking the event list here was the record-skip bug: the list
     // drains every tick, so each hit below 2/3 re-sent the henshin
@@ -1811,18 +1871,95 @@ begin
     FEvents.Add(meHenshin);
   end;
 
+  // One that rages in a scene goes there from its first row of lives
+  if FDef.Boss.RageScene then
+    Exit;
   if (FLives < FRageLives) and not FEnraged then
   begin
-    FEnraged := True;
     // Verbatim '+20': the 'full' reference resets so the crosshair
     // thresholds track the rage phase, not the pre-rage health
     FLivesAll := FLives + 20;
-    FStep := FStep * 2;
-    FFireEveryTicks := Max(1, FFireEveryTicks div BossRageFireRate);
-    FTimeOfFire := 1;
-    FEvents.Add(meBossRage);
-    AEnemyBullets.SpawnFan(FX, FY, RageWave);
+    GoIntoRage(AEnemyBullets);
   end;
+end;
+
+procedure TMonster.GoIntoRage(const AEnemyBullets: TBurst);
+const
+  // The rage wave is the shared k/t fan wearing the 2008 rage numbers
+  // (24x44, slow fragments) - the header's 'one template' claim holds
+  RageWave: TFanShape = (Rows: 24; Cols: 44; BaseSpeed: 2; SpeedSpread: 2);
+begin
+  FEnraged := True;
+  FStep := FStep * 2;
+  FFireEveryTicks := Max(1, FFireEveryTicks div BossRageFireRate);
+  FTimeOfFire := 1;
+  FEvents.Add(meBossRage);
+  AEnemyBullets.SpawnFan(FX, FY, RageWave);
+end;
+
+// Not a life of the second row goes with the shot that ends the first
+procedure TMonster.StrikeDownFirstRow;
+begin
+  FLives := FRageLives;
+  FRageStage := rsStruck;
+  FGathered := 0;
+  FWhirl := 0;
+  FEvents.Add(meBossBreaks);
+end;
+
+function TMonster.Transforms: Boolean;
+begin
+  Result := (FRageStage <> rsWhole) and (FLife = mlAlive);
+end;
+
+// It hangs, its rim as the scene has it. What it smokes and sparks by itself goes
+// out
+procedure TMonster.TickTransforming;
+begin
+  FFired := False;
+  TickSmoke;
+  TickSparks;
+  TickShort;
+  TickDisc;
+end;
+
+procedure TMonster.Whirl(ASpinScale: Single);
+begin
+  FWhirl := ASpinScale;
+end;
+
+procedure TMonster.ShedShell;
+begin
+  if not Transforms then
+    Exit;
+  FRageStage := rsBare;
+  if FDisc = nil then
+    Exit;
+  FDisc.Bare := True;
+  FDisc.EyeLit := False;
+end;
+
+procedure TMonster.WakeEye;
+begin
+  if not Transforms then
+    Exit;
+  FRageStage := rsGathering;
+  if FDisc <> nil then
+    FDisc.EyeLit := True;
+end;
+
+procedure TMonster.Gather(AShare: Single);
+begin
+  FGathered := AShare;
+end;
+
+procedure TMonster.FinishTransforming(const AEnemyBullets: TBurst);
+begin
+  if not Transforms then
+    Exit;
+  FRageStage := rsWhole;
+  FLivesAll := FRageLives;
+  GoIntoRage(AEnemyBullets);
 end;
 
 procedure TMonster.BeginDying(const AEnemyBullets: TBurst);
@@ -1855,6 +1992,8 @@ procedure TMonster.TakeDamage(AKnockDx, ALosses: Integer;
   const AEnemyBullets: TBurst);
 begin
   FTicksSinceHit := 0;
+  if Transforms then
+    Exit;
   EnrageTankIfLow;
   ProcessBossThresholds(AEnemyBullets);
 
@@ -1873,6 +2012,11 @@ begin
   if FDamageWindow <> nil then
     Landed := FDamageWindow.Admit(ALosses);
   Dec(FLives, Landed);
+  if FDef.Boss.RageScene and not FEnraged and (FLives <= FRageLives) then
+  begin
+    StrikeDownFirstRow;
+    Exit;
+  end;
   if (FLives < 1) and (FLife = mlAlive) then
     BeginDying(AEnemyBullets);
 end;

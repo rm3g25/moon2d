@@ -235,11 +235,12 @@ State: designed, not written - needs the stage. The shelf is the one of
 
 ## Monsters.Damage
 
-State: written, 9 tests, green (239 in the suite). The expectations were
+State: written, 14 tests (five more with 3.0.151). The expectations were
 checked on a Python mirror of the window. The unit is tried by
-`Tests\Monsters\Tests.Monsters.Damage.pas`, in two fixtures:
-`TDamageWindowTests` (the window alone, no room) and `TCappedBossTests`
-(`boss1` in a room).
+`Tests\Monsters\Tests.Monsters.Damage.pas`, in three fixtures:
+`TDamageWindowTests` (the window alone, no room), `TCappedBossTests`
+(`boss1` in a room) and `TBossRowsTests` (its two rows of lives,
+`docs/mechanics/boss-1-rage.md`).
 
 The window's cap is the one `boss1` carries, 30 lives in 33 ticks, so the
 tests also hold the number to what it was set for: the hero's best guns
@@ -258,6 +259,11 @@ grenade volley) - not shots through the game.
 | `TestGrenadeVolleyIsNeverThrottled` | 22 every 40 ticks for ten seconds: none cut | the cap is set under a point-blank volley |
 | `TestHundredBlowsOnOneTickTakeNoMoreThanTheCap` | `boss1` struck a hundred times for one life on one tick: it has lost the cap and is alive | the boss is not given a window, or `TakeDamage` goes round it |
 | `TestBlowOverTheCapStillShovesTheBoss` | the cap spent, a blow of 8: no life lost, X moved by 4 | a capped blow stops shoving - the boss would stand still under a barrage |
+| `TestTheFirstRowIsFullAtBirthAndGoesByItself` | 30 lives above the second row: hale, wounded at half, critical at five | the crosshair counts both rows and the first never empties |
+| `TestTheBlowThatEndsTheFirstRowSparesTheSecond` | five left, a blow of 20: 120 lives, it changes, no rage yet | the second row starts short |
+| `TestBetweenTheRowsNothingWoundsOrShoves` | a hundred blows: 120 lives, X the same | the bare eye is killed on the spot |
+| `TestBetweenTheRowsItHangs` | a hundred ticks with no bullets given: in its place | it flies off from under its shell, or shoots |
+| `TestABareEyeIsASmallerMark` | narrower without its shell | shots stop in the empty air about it |
 
 Left to the eye:
 

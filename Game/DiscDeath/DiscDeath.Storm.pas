@@ -17,14 +17,10 @@ unit DiscDeath.Storm;
 interface
 
 uses
-  Sdl2.Core, Render.Brush, Render.Strokes, DiscDeath.Space, DiscDeath.Scene;
-
-const
-  PuffShapes = 4;
+  Sdl2.Core, Render.Brush, Render.Strokes, DiscDeath.Space, DiscDeath.Fire,
+  DiscDeath.Scene;
 
 type
-  TPuffPictures = array [0..PuffShapes - 1] of PSdlTexture;
-
   // Where the arcs may strike: points of the pads' and the ground's faces
   TStrikeSpots = TArray<TSdlFPoint>;
 

@@ -9,6 +9,10 @@
   on one tick: the lives a hundred blows take, and the shove of a blow
   that took none.
 
+  The boss's lives are two rows, and between them it changes: the first
+  is tried by the blow that ends it, the second by what the change lets
+  through. The fan the change ends in is a live run's.
+
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
 unit Tests.Monsters.Damage;
@@ -17,6 +21,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Monsters,
   Monsters.Damage,
   Tests.Rooms;
 
@@ -66,12 +71,36 @@ type
     procedure TestBlowOverTheCapStillShovesTheBoss;
   end;
 
+  [TestFixture]
+  TBossRowsTests = class
+  private
+    FRoom: TRoom;
+    // With so many lives above the second row
+    function BossAbove(ALives: Integer): TMonster;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+
+    [Test]
+    procedure TestTheFirstRowIsFullAtBirthAndGoesByItself;
+    [Test]
+    procedure TestTheBlowThatEndsTheFirstRowSparesTheSecond;
+    [Test]
+    procedure TestBetweenTheRowsNothingWoundsOrShoves;
+    [Test]
+    procedure TestBetweenTheRowsItHangs;
+    [Test]
+    procedure TestABareEyeIsASmallerMark;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
-  Monsters,
-  Monsters.Defs;
+  Monsters.Defs,
+  Levels.Defs;
 
 const
   CapLives = 30;
@@ -87,6 +116,8 @@ const
   // A blow of this size moves a body half of it
   Blow = 8;
   BlowsPastTheCap = 100;
+  // The boss's second row on normal
+  SecondRow = 120;
 
 function TDamageWindowTests.HitsCut(AEveryTicks, AHits,
   ATicks: Integer): Integer;
@@ -227,8 +258,99 @@ begin
   Assert.AreEqual(StartX + Blow div 2, ShovedX, 'the blow did not shove');
 end;
 
+function TBossRowsTests.BossAbove(ALives: Integer): TMonster;
+begin
+  var Placement := Default(TEntityPlacement);
+  Placement.MonsterId := 'boss1';
+  Placement.X := 8;
+  Placement.Y := 5;
+  Placement.Overrides.HasLives := True;
+  Placement.Overrides.Lives := SecondRow + ALives;
+  Result := FRoom.Place(Placement);
+end;
+
+procedure TBossRowsTests.Setup;
+begin
+  FRoom := RoomFromRows(RoomRowsOf(0, 0, 0, 0));
+end;
+
+procedure TBossRowsTests.TearDown;
+begin
+  FreeAndNil(FRoom);
+end;
+
+procedure TBossRowsTests.TestTheFirstRowIsFullAtBirthAndGoesByItself;
+begin
+  var Boss := BossAbove(30);
+  Assert.AreEqual(30, Boss.LivesAll, 'the row');
+  Assert.AreEqual<TMonsterHealthTier>(htHale, Boss.HealthTier, 'at birth');
+
+  Boss.TakeDamage(0, 15, nil);
+  Assert.AreEqual<TMonsterHealthTier>(htWounded, Boss.HealthTier,
+    'half of it gone');
+
+  Boss.TakeDamage(0, 10, nil);
+  Assert.AreEqual<TMonsterHealthTier>(htCritical, Boss.HealthTier,
+    'five lives left');
+  Assert.IsFalse(Boss.Transforms, 'it changes with lives left in the row');
+end;
+
+procedure TBossRowsTests.TestTheBlowThatEndsTheFirstRowSparesTheSecond;
+begin
+  var Boss := BossAbove(5);
+
+  Boss.TakeDamage(0, 20, nil);
+
+  Assert.AreEqual(SecondRow, Boss.Lives);
+  Assert.IsTrue(Boss.Transforms, 'it does not change');
+  Assert.IsFalse(Boss.Enraged, 'it rages before it has changed');
+end;
+
+procedure TBossRowsTests.TestBetweenTheRowsNothingWoundsOrShoves;
+begin
+  var Boss := BossAbove(5);
+  Boss.TakeDamage(0, 20, nil);
+  var StartX: Integer := Round(Boss.X);
+
+  for var i := 1 to BlowsPastTheCap do
+    Boss.TakeDamage(Blow, 1, nil);
+
+  var StoodX: Integer := Round(Boss.X);
+  Assert.AreEqual(SecondRow, Boss.Lives, 'a life is gone');
+  Assert.AreEqual(StartX, StoodX, 'it is shoved');
+end;
+
+// No bullets are given: a shot fired here would fail the test by itself
+procedure TBossRowsTests.TestBetweenTheRowsItHangs;
+begin
+  var Boss := BossAbove(5);
+  Boss.TakeDamage(0, 20, nil);
+  var StartX: Integer := Round(Boss.X);
+  var StartY: Integer := Round(Boss.Y);
+
+  for var i := 1 to CapTicks * 3 do
+    Boss.Tick(0, 0, nil);
+
+  var StoodX: Integer := Round(Boss.X);
+  var StoodY: Integer := Round(Boss.Y);
+  Assert.AreEqual(StartX, StoodX, 'it moved across');
+  Assert.AreEqual(StartY, StoodY, 'it moved up or down');
+end;
+
+procedure TBossRowsTests.TestABareEyeIsASmallerMark;
+begin
+  var Boss := BossAbove(5);
+  Boss.TakeDamage(0, 20, nil);
+  var Whole := Boss.HitBox;
+  Boss.ShedShell;
+  var Bare := Boss.HitBox;
+
+  Assert.IsTrue(Bare.W < Whole.W, 'as wide as with its shell');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TDamageWindowTests);
   TDUnitX.RegisterTestFixture(TCappedBossTests);
+  TDUnitX.RegisterTestFixture(TBossRowsTests);
 
 end.

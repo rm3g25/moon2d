@@ -93,7 +93,8 @@ the same picture.
   swing (`TPad.SwingFrom`: all at once and by as much, their riders with
   them), the score, the caption, the suit off, the victory track and the
   400 ticks to the next level.
-- Q strikes the disc of the screen down where it is.
+- Q strikes the disc of the screen down where it is; since 3.0.151 the
+  first press starts its rage (`boss-1-rage.md`).
 
 ### Not taken from the stand
 - The hero does not brace and is not thrown back: he is the player's.

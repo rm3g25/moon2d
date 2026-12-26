@@ -10,6 +10,9 @@
   armour under it: shooting it is of no use. While a part is hot the cells
   take their colours and pulse.
 
+  The lives of a boss of the field stand here as well (Game.BossBar): in
+  steady colours, never armoured.
+
   Moon 2D remake. Requires Delphi 10.3+ (inline var).
 }
 unit Hud.HullBar;
@@ -96,7 +99,8 @@ begin
   if ABar.Hot then
   begin
     CellTint := Tint;
-    CellLevel := PulseFloor + (1 - PulseFloor) * ABar.Pulse;
+    if not ABar.Steady then
+      CellLevel := PulseFloor + (1 - PulseFloor) * ABar.Pulse;
   end;
 
   FBrush.BeginDraw;
@@ -123,7 +127,7 @@ begin
     else
       FBrush.EmptyCell(CellX, Y, BarCell, BarCellHeight, CellTint, 1);
   end;
-  if ABar.Hot and (ABar.Lit >= HullBarCells) and (Full > 0) then
+  if ABar.Hot and not ABar.Steady and (ABar.Lit >= HullBarCells) and (Full > 0) then
     FBrush.Glow(X - 1, Y - 1, Full * (BarCell + BarGap) - BarGap + 2,
       BarCellHeight + 2, Tint, PulseGlow * ABar.Pulse);
   if (ABar.Lit > 0) and (ABar.Lit < HullBarCells) then

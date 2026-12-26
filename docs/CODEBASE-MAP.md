@@ -4545,7 +4545,12 @@ Monster behavior (data-driven off `TMonsterDef`) plus the field managing them.
   `BossRageLives` (120; 80 in 2008) times the difficulty's lives scale,
   as the lives themselves - the step doubles, the fragment wave flies and
   `meBossRage` goes out, as in 2008; the aimed gun's interval is divided
-  by `BossRageFireRate` (1: no faster; 2008 had 3).
+  by `BossRageFireRate` (1: no faster; 2008 had 3). A boss with
+  `boss.rageScene` (3.0.151) has two rows of lives, `FRageLives` the second:
+  the hit that ends the first stops there, sends `meBossBreaks` and
+  `Transforms` holds - no moves, no fire, no wounds - while the game's scene
+  tells it on (`Whirl`, `ShedShell`, `WakeEye`, `Gather`, `FinishTransforming`, the
+  last into `GoIntoRage`). `RowLives` - of the row it fights on.
   Public: `Tick(heroX, heroY, bullets)`, `SetTactics` (a flying boss takes
   them up, the rest have no pilot), `NoteHeroContact`, `LastCrash` (asked
   on `meBossCrashed`), `HoldLap` / `FliesLap` / `LapAhead(ticks)` (the
@@ -4926,7 +4931,7 @@ Health rows over the figures, drawn with the brush; built by `CreateHud` in
   pairs below the current third + one or two by `TierShare`), so a pair
   empties in the tick the color turns; colored by `HealthTier`
   (green/amber/red like the crosshair), only over
-  `mcEnemy`/`mcBoss` on the hero's screen and only within 80 ticks of a hit
+  `mcEnemy` on the hero's screen (a boss has `Game.BossBar`) and only within 80 ticks of a hit
   (`HitWithin`); a hit extends the row, nothing flashes. A kill finishes it:
   the cells drop to zero over the dying figure and the row dissolves in 20
   ticks (`MonsterAlpha`).
@@ -4948,6 +4953,16 @@ false) the cells are grey (`ArmourColor`) and the word is written under
 the plate once the bar has come up (`DrawSmall`, centred); hot, the cells
 take the thirds' colours and pulse between `PulseFloor` 0.5 and full, a
 glow over the full ones at the peak.
+
+3.0.151: `THullBar.Steady` - full colours, no pulse: a boss of the field shows its lives here too.
+
+### `Game/Game.BossBar.pas` (~140 lines, 3.0.151)
+The lives of a boss of the field on that bar (`boss-1-rage.md`).
+**`TBossBar`** - `Tick(boss of the screen or nil)`, `Clear`, `Bar(alpha)`
+(a `THullBar`): the share is `TMonster.RowShare`, steady in the thirds'
+colours in both rows; the dead boss's bar stays 33 ticks and goes up.
+`BossOn(field, screen)`. `BarLitAt` is `Game.HullLives`'s.
+Tests: `Tests.Game.BossBar`.
 
 ### `Hud/Hud.Titles.pas` (~230 lines, 3.0.135)
 What the titles show (`docs/mechanics/finale-flight.md`, "The titles' head
@@ -7204,7 +7219,10 @@ The death of TEK-R1 (`boss-1-death.md`, stage 2).
 - **`DiscDeath.Rings.pas`** (~495 lines) - **`TDiscIron`**: the rings, the
   hub, the six plates, the eye. **`DiscDeath.Storm.pas`** (~520 lines) -
   **`TDiscStorm`**: the field, the vortex, the arcs; `DrawBolt`.
-  **`DiscDeath.Blast.pas`** (~520 lines) - **`TDiscBlast`**.
+  **`DiscDeath.Blast.pas`** (~450 lines) - **`TDiscBlast`**.
+  **`DiscDeath.Fire.pas`** (~110 lines, 3.0.151) - `DrawFireCloud(strokes,
+  smoke, fire, cloud)`: a cloud of puffs in inks of the caller's
+  (`TFireCloud`, `TFireInks`); the blast's and the rage's.
 - **`DiscDeath.Painter.pas`** (~220 lines) - **`TDiscDeathPainter`**:
   `Prepare(spots, seed)`, `Draw(shake, shots, alpha)`, `BlowShows`,
   `DrawBlowStage(stage)` (may be bent), `DrawBlowTears`. **`DiscDeath.Art.pas`** - `DeathArtOf(disc art)`.
@@ -7213,6 +7231,22 @@ The death of TEK-R1 (`boss-1-death.md`, stage 2).
   `DrawDiscLight`, `DrawDiscDeath`, `DrawDiscBlow`, `WarmDiscDeath`,
   `DebugKillDisc`. `TMonster`: `DiesInScene`, `FinishScene`.
 - Tests: `Tests.DiscDeath.Scene`.
+
+### `Game/DiscRage/` (3.0.151)
+The rage of TEK-R1 (`boss-1-rage.md`): its shell shed and gathered back.
+- **`DiscRage.Scene.pas`** (~240 lines) - **`TDiscRage`**: `Start(heart,
+  seed)`, `Tick(rim's angle)`, `Clear`; `PlateAt(index, seat, alpha)`
+  (`TPlatePose`), `SpinScale` and `WhirlOf(alpha)` (the rim before the
+  break), `PlatesSeated`, `Bare`, `Raging`; told on one tick:
+  `Breaks`, `Wakes`, `Seated`, `Blazes`. The moments are its constants
+  (`WhirlAt`, `BreakAt`, `WakeAt`, `FirstCatchAt`, `BlazeAt`). No SDL calls.
+- **`DiscRage.Painter.pas`** (~720 lines) - **`TDiscRagePainter`**:
+  `Tick(center)` (the smoke's trail), `DrawUnder` and `DrawOver(seat, shake,
+  alpha)` about `FField.Draw`. In the rage: `BeatShare` and `BeatLeft` (the
+  beat of `BeatSeconds`), `DrawSeams`, `DrawWake`, `DrawDrops`.
+- `TMoonGame`: `BeginDiscRage` (on `meBossBreaks`), `TickDiscRage`,
+  `BreakDiscShell`, `BlazeDisc`, `ClearDiscRage`, `RageShows`, `DiscSeat`.
+- Tests: `Tests.DiscRage.Scene`.
 
 ### `Game/Game.Titles.pas` (~440 lines, 3.0.135)
 The titles over the picture the flight ends on
@@ -9110,6 +9144,11 @@ nothing in the game reads the result yet. numpy + scipy + pillow.
 blast is laid over four sounds already in `bin/sounds`. Borrows
 `SampleRate` and `save` from `armor.py`. Seeded. numpy.
 
+### `tools/sounds/discrage.py`
+`ragewhirl.wav`, `ragebreak.wav`, `ragegather.wav`, `rageblaze.wav` - the rage of TEK-R1;
+the two blasts are laid over sounds already in `bin/sounds`. Borrows from
+`discdeath.py` and `armor.py`. Seeded. numpy.
+
 ### `tools/sounds/armor.py`
 Synthesises the sounds of a bullet on armor into `bin/sounds`: three pings
 (`armor1..3.wav` - a struck plate: a click of noise and the partials of a
@@ -10082,10 +10121,8 @@ straysLeave, skyFall, press - see `Levels.Events`; the med lab hint,
   (vacuum: no lift, little drag), a fall of sparks from the breach
   (`sparks`, back layer, no collision: slow, far, fading on the way down,
   a small arc every couple of seconds; tagged `satelliteSparks`,
-  intensity 0, spells of about 7 seconds with pauses of about 3), two
-  smokes hung on the boss (tagged
-  `boss`; `bossSmoke`, `bossBurn` with heat, front layer, intensity 0) and
-  a spark source beside them (`bossSparks`, front layer, bouncing,
+  intensity 0, spells of about 7 seconds with pauses of about 3),
+  a spark source on the boss (tagged `boss`; `bossSparks`, front layer, bouncing,
   intensity 0),
   four lamps on the boss's disc (`turns`, front layer, in the two sockets
   of the ring art: a blue pulsing pair `bossLamp` and a red flashing pair
@@ -10117,13 +10154,12 @@ straysLeave, skyFall, press - see `Levels.Events`; the med lab hint,
   entering 16 (`satelliteSparks16`, 40 ticks later) to 45%, on entering
   17 (`satelliteSparks17`) to 100%.
   On screen
-  17: livesBelow 200 - bossSmoke to 60%; enraged -
-  bossSmoke off, and (`bossRageLamps`) the blue lamps fade out, the red in,
+  17: enraged -
+  (`bossRageLamps`) the blue lamps fade out, the red in,
   over 20 ticks, and (`bossRageSparks`) bossSparks light to 50%;
-  livesBelow 45 - bossSmoke, bossBurn and bossSparks to 100%. The boss's
-  tactics ride the same three moments (`bossSmokeTactics`,
-  `bossRageTactics`, `bossBurnTactics`): dives while it smokes, rams in
-  its rage, hunts once it burns; in the rage the arena is rebuilt too
+  livesBelow 45 - bossSparks to 100%. The boss has no smoke here since
+  3.0.151. Its tactics: dives below 200 (`bossDiveTactics`), rams in its
+  rage (`bossRageTactics`), hunts below 45 (`bossHuntTactics`); in the rage the arena is rebuilt too
   (`bossRageRebuilds`: rebuild `arena17`), and once the boss is dead the
   pads fly back to the level file's places (3.0.39,
   `bossDeadArenaRestores`: allDead of `boss`, 100 ticks later, restore

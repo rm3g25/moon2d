@@ -91,11 +91,13 @@ Tests\
     Tests.Game.Titles.pas  the titles' clock: by the ticks and by the track, the flash, how much of the card shows; the flight: its cues, its seconds, the eye, the dark; the end at the stars: the sky, its rise, the phrases, the credits, the last screen, the track's end
     Tests.Game.FarPlane.pas  the far plane of the chase: its layers' ride, the sun's tint, a band's shade, the city's depth, the city's clock, the layout read; under the titles' eye: the layers' nearness, the ride, the floor's slabs
     Tests.Game.Fangs.pas   the fangs of the chase: their row, their tint, the layout read; the row flown back over
+    Tests.Game.BossBar.pas  a boss's lives along the top: its fall in, the wounds, the two rows, its going up
     Tests.Game.Bonus.pas   what a spent reward leaves of the score: the cost off, never below zero
     Tests.Game.Shroud.pas
     Tests.Game.Trial.pas
     Tests.Game.Upheaval.pas  the clock of a great death: its stages, the blow, the world's pace
   DiscDeath/Tests.DiscDeath.Scene.pas  the death of TEK-R1: the rings by the stand's numbers, the pull, the eye
+  DiscRage/Tests.DiscRage.Scene.pas  the rage of TEK-R1: its moments, the ways of the plates
     Tests.Game.Uptake.pas
   Hud\
     Tests.Hud.GoRight.pas

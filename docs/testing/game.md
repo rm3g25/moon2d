@@ -1743,6 +1743,42 @@ over a floor at 352, the hero stands at 98. The numbers are the stand's
 | `TestOverAPitTheEyeIsGone` | no landing, no look, below the screen | it hangs in the air |
 | `TestAClearEndsItAtOnce` | nothing holds | a restart leaves the world still |
 
+## DiscRage.Scene
+
+State: written, 10 tests (3.0.151, `docs/mechanics/boss-1-rage.md`). Fixture
+`TDiscRageTests` in `Tests\DiscRage\Tests.DiscRage.Scene.pas`: the robot
+hangs at 250, 120. What is drawn is a live run's, the Q key.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestIdleItIsNeitherBareNorRaging` | never started: nothing | the boss is drawn without its rim from birth |
+| `TestEachMomentIsToldOnceAndInOrder` | break, waking, six plates, blaze | a moment is lost between ticks or told twice: two fans |
+| `TestTheRimStandsThenWhirlsUpTillItBreaks` | no turn before the whirl, never slower in it, none after the break | the shell bursts off a rim that stands |
+| `TestTheShellIsOffFromTheBreakToTheBlaze` | bare between them only; raging from the blaze on | the robot fights without its shell |
+| `TestThePlatesPartFromTheirPlacesInTheRim` | at the break each is 11 to 21 from the eye | the shell leaps as it bursts |
+| `TestThePlatesFlyClearOfTheEye` | before the first catch each is past 30 | the eye is not seen bare |
+| `TestEveryPlateIsHomeBeforeTheBlaze` | all six, 13 from the eye | it blazes up with a hole in it |
+| `TestNoPlateLeaps` | by tenths of a tick from the break to the blaze: under 7 units each | the catch or the seat is not where the flight ends |
+| `TestAPlateAtHomeGoesWithTheRobot` | the robot 90 across and 30 up: so is the plate | the shell stays where it was welded |
+| `TestAClearEndsItAtOnce` | nothing holds | a restart leaves the new boss bare |
+
+## Game.BossBar
+
+State: written, 8 tests (3.0.151, `docs/mechanics/boss-1-rage.md`). Fixture
+`TBossBarTests` in `Tests\Game\Tests.Game.BossBar.pas`: `boss1` in a room,
+20 lives in its first row. The bar's look is a live run's.
+
+| Test | Holds | Turns red when |
+|---|---|---|
+| `TestNoBossNoBar` | nil: not shown | an empty bar hangs over every screen |
+| `TestItComesDownThenLightsAndIsFull` | down, then lit, all 30, share 1 | the first row is counted out of all the lives |
+| `TestAWoundTakesOfItAndFlashes` | half the row gone: half the bar, a flash | the bar and the row part |
+| `TestBetweenTheRowsItIsEmptyAndFillsWithTheShell` | 0, then what is gathered | the second row is there at once |
+| `TestAShotBetweenTheRowsDoesNotFlashIt` | no flash | a shot that takes nothing reads as a hit |
+| `TestAfterTheDeathItGoesUpEmpty` | empty and shown, then gone | it blinks out, or hangs for good |
+| `TestItGoesWithTheScreen` | gone at once, down anew on the way back | it hangs over another screen |
+| `TestADeadBossBringsNoBar` | not shown | the bar comes down over a corpse |
+
 ## The frame's target
 
 State: written, 10 tests (after 3.0.131 and 3.0.134, `docs/mechanics/finale-flight.md`,

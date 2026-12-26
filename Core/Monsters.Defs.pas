@@ -97,6 +97,10 @@ type
     // It dies in a scene the game plays (DiscDeath.Scene), not in the death
     // frames and the fan of 2008. A disc's only
     DeathScene: Boolean;
+    // Its last lives are a second row: the first shot down to nothing, it
+    // loses its shell and gathers it back in a scene (DiscRage.Scene), and
+    // only then is in its rage. A disc's only
+    RageScene: Boolean;
     SpawnEveryTicks: Integer;
     SpawnScreen: Integer;
     SpawnTable: TArray<TSpawnEntry>;
@@ -771,6 +775,7 @@ begin
     Result.Boss.EndsLevelOnDeath :=
       Boss.GetValue<Boolean>('endsLevelOnDeath', False);
     Result.Boss.DeathScene := Boss.GetValue<Boolean>('deathScene', False);
+    Result.Boss.RageScene := Boss.GetValue<Boolean>('rageScene', False);
     Result.Boss.RageMusic := Boss.GetValue<string>('rageMusic', '');
     Result.Boss.DodgePrize := Boss.GetValue<string>('dodgePrize', '');
     Result.Boss.SpawnEveryTicks := Boss.GetValue<Integer>('spawnEveryTicks');

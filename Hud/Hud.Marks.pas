@@ -4,7 +4,8 @@
   empty ones as outlines, bonus cells past a divider. A monster's row is
   six cells, a pair per third of full health, colored by the crosshair's
   thirds - a pair empties in the tick the color turns, so the two say the
-  same thing about the same target.
+  same thing about the same target. A boss has none: its lives are the
+  long bar along the top of the screen (Hud.HullBar, Game.BossBar).
 
   The head of the Ram - a boss - has a longer row of its own over the
   head: twelve cells, four a third, in the same colors, which are also
@@ -101,7 +102,7 @@ end;
 function IsMarked(const AMonster: TMonster; AScreen: Integer): Boolean;
 begin
   Result := (AMonster.Screen = AScreen) and
-    (AMonster.Def.Category in [mcEnemy, mcBoss]) and
+    (AMonster.Def.Category = mcEnemy) and
     AMonster.HitWithin(ShowTicks);
 end;
 
