@@ -93,6 +93,8 @@ type
     procedure TestBetweenTheRowsItHangs;
     [Test]
     procedure TestABareEyeIsASmallerMark;
+    [Test]
+    procedure TestAHitAgesThoughTheBodyIsHeld;
   end;
 
 implementation
@@ -335,6 +337,22 @@ begin
   var StoodY: Integer := Round(Boss.Y);
   Assert.AreEqual(StartX, StoodX, 'it moved across');
   Assert.AreEqual(StartY, StoodY, 'it moved up or down');
+end;
+
+// Held, a body is not ticked: only its last hit goes into the past
+procedure TBossRowsTests.TestAHitAgesThoughTheBodyIsHeld;
+const
+  HeldTicks = 5;
+begin
+  var Boss := BossAbove(30);
+  Boss.AgeHit;
+  Assert.IsFalse(Boss.HitWithin(HeldTicks), 'a hit nobody made');
+
+  Boss.TakeDamage(0, 1, nil);
+  Assert.IsTrue(Boss.HitWithin(HeldTicks), 'the hit is not remembered');
+  for var i := 1 to HeldTicks do
+    Boss.AgeHit;
+  Assert.IsFalse(Boss.HitWithin(HeldTicks), 'the hit does not age');
 end;
 
 procedure TBossRowsTests.TestABareEyeIsASmallerMark;

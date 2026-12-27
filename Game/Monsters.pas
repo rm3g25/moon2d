@@ -369,6 +369,8 @@ type
     // fraction of a unit it stands past it and the deck's Glide
     function DeckSlide(AAlpha: Single): Single;
     function HitWithin(ATicks: Integer): Boolean;
+    // A tick more since the last hit; Tick does it by itself
+    procedure AgeHit;
     // A throw along X: the body goes ThrowStep units a tick until the way
     // is spent or a wall stands in it. A throw on top of a throw adds up.
     procedure Throw(ADeltaX: Integer);
@@ -441,6 +443,9 @@ type
 
     procedure Tick(AScreen, AHeroX, AHeroY: Integer;
       const ABullets: TBurst);
+    // In place of Tick while the screen is held: nobody stirs, but the
+    // rows of lives over the wounded run out
+    procedure TickHeld(AScreen: Integer);
     // AddMonstOnBoss1 verbatim: a random minion at cell (random(15)+1, 1)
     // - the top edge of the boss screen; gravity does the dramatic entry.
     function SpawnFromSky(const AMonsterId: string; AScreen: Integer): TMonster;
@@ -1135,6 +1140,12 @@ begin
   Result := EnsureRange((RowLives - Lower) / (Upper - Lower), 0.0, 1.0);
 end;
 
+procedure TMonster.AgeHit;
+begin
+  if FTicksSinceHit <> NeverHit then
+    Inc(FTicksSinceHit);
+end;
+
 function TMonster.HitWithin(ATicks: Integer): Boolean;
 begin
   Result := (FTicksSinceHit <> NeverHit) and (FTicksSinceHit < ATicks);
@@ -1740,8 +1751,7 @@ begin
   FHeroX := AHeroX;
   FHeroY := AHeroY;
   Inc(FAgeTicks);
-  if FTicksSinceHit <> NeverHit then
-    Inc(FTicksSinceHit);
+  AgeHit;
   if Transforms then
   begin
     TickTransforming;
@@ -2540,6 +2550,13 @@ begin
   for var Monster in FMonsters do
     if Monster.Tag = ATag then
       Monster.Vanish;
+end;
+
+procedure TMonsterField.TickHeld(AScreen: Integer);
+begin
+  for var Monster in FMonsters do
+    if Monster.Screen = AScreen then
+      Monster.AgeHit;
 end;
 
 procedure TMonsterField.Tick(AScreen, AHeroX, AHeroY: Integer;

@@ -42,6 +42,7 @@ type
     FLostTicks: Integer;
     FGrownCell: Integer;
     FGrownTicks: Integer;
+    FLight: Single;
     function HeroAlpha: Single;
     procedure DrawPlate(AX, AY, AWidth, AAlpha: Single);
     procedure DrawHeroRow(const AHero: THero; AShift: TSdlPoint);
@@ -55,9 +56,10 @@ type
     // Once per logic tick, with the hero's health and screen as of now;
     // a new screen drops the row, whatever it was showing
     procedure Tick(AHealth: Integer; AInvulnerable: Boolean; AScreen: Integer);
-    // The rows ride their figures' shake channels, not the world's
+    // The rows ride their figures' shake channels, not the world's, and
+    // go dark with the world: ALight - what light is left on it, 0..1
     procedure Draw(const AHero: THero; const AField: TMonsterField;
-      AHeroShift, AMonsterShift: TSdlPoint);
+      AHeroShift, AMonsterShift: TSdlPoint; ALight: Single);
     // The row of the Ram's head, on the world's shake channel the machine
     // stands at
     procedure DrawRam(const ARam: TRam; AShift: TSdlPoint; AAlpha: Single);
@@ -205,8 +207,9 @@ begin
 end;
 
 procedure THudMarks.Draw(const AHero: THero; const AField: TMonsterField;
-  AHeroShift, AMonsterShift: TSdlPoint);
+  AHeroShift, AMonsterShift: TSdlPoint; ALight: Single);
 begin
+  FLight := ALight;
   FBrush.BeginDraw;
   for var Monster in AField.Monsters do
     if IsMarked(Monster, AHero.Screen) then
@@ -235,7 +238,7 @@ var
 begin
   if AHero.Dead then
     Exit;
-  var Alpha := HeroAlpha;
+  var Alpha := HeroAlpha * FLight;
   if Alpha <= 0 then
     Exit;
 
@@ -285,7 +288,7 @@ end;
 procedure THudMarks.DrawMonsterRow(const AMonster: TMonster;
   AShift: TSdlPoint);
 begin
-  var Alpha := MonsterAlpha(AMonster);
+  var Alpha := MonsterAlpha(AMonster) * FLight;
   if Alpha <= 0 then
     Exit;
   var Width := MonsterCells * (MarkCell + MarkGap) - MarkGap;

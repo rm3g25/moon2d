@@ -110,6 +110,11 @@ the same picture.
 
 ## Journal
 
+### 3.0.153: the rows over the figures (2026-12-27)
+- The row of lives of an enemy hit just before the last shot hung bright
+  over the dark till the blow: drawn over the world, and its clock stood
+  with the held field. It dims with the world now, and runs out.
+
 ### 3.0.150: the pads and the blast (2026-12-26)
 - Two finds of the live run: the pads wound into the vortex stood in their
   places at once, and did not swing after the blast as the stand had

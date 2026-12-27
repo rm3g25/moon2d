@@ -7,6 +7,15 @@ journal of the mechanic's file under `mechanics/` (see `README.md`).
 Versions before 2.2.0 have no entry here: their story is
 `PORT-JOURNAL.md`, the roadmap of the port as it was kept.
 
+2026-12-27: **3.0.153 - the rows go dark with the world.** An enemy hit
+just before TEK-R1 died kept its row of lives lit over the darkness of the
+death: the rows are drawn over the dimmed world, and the field held by the
+scene was not counting the ticks since the hit. Now the rows over the
+enemies and the hero dim as the world does and are gone in the frame of
+the blow (`THudMarks.Draw`, `MarksLight`), and an enemy's runs out though
+it is held (`TMonsterField.TickHeld`, `TMonster.AgeHit`). Tests: one more
+in `Tests.Monsters.Damage`.
+
 2026-12-26: **3.0.152 - the smoke of the wounds is back.** TEK-R1 smokes
 the more the more it is hurt, as before 3.0.151, which had taken that away
 by mistake: `bossSmoke` and `bossBurn` of level1.json and the events that

@@ -657,6 +657,7 @@ type
     procedure ClearDiscRage;
     function DiscSeat(AAlpha: Single): TShellSeat;
     function RageShows: Boolean;
+    function MarksLight(AAlpha: Single): Single;
     procedure BendIntoDisc(const ABurst: TBurst);
     function BulletStruckDeadDisc(const ABullet: TBullet): Boolean;
     procedure DrawDiscLight(AAlpha: Single);
@@ -6554,7 +6555,9 @@ begin
   if not WorldStands then
   begin
     // The dying disc's field holds all that is not the hero
-    if not FDiscScene.HoldsWorld then
+    if FDiscScene.HoldsWorld then
+      FField.TickHeld(FHero.Screen)
+    else
       FField.Tick(FHero.Screen, Round(FHero.X), Round(FHero.Y),
         FMonsterBullets);
     TickDiscRage;
@@ -7313,6 +7316,15 @@ begin
     Result := FLevel.FarPlane.Ridden(Result, Eye.Ride);
 end;
 
+// The rows over the figures are lit as the figures are; in the frame of
+// the blow there are only black shapes
+function TMoonGame.MarksLight(AAlpha: Single): Single;
+begin
+  if (FDiscPainter <> nil) and FDiscPainter.BlowShows(AAlpha) then
+    Exit(0);
+  Result := 1 - FUpheaval.GloomAt(AAlpha);
+end;
+
 // Cursor and HUD are glass over the world: they stand while it shakes
 procedure TMoonGame.DrawHud(AAlpha: Double);
 begin
@@ -7320,7 +7332,7 @@ begin
   FOrbs.DrawGlass(FDynamics.Canvas, AAlpha);
   FScenes.DrawShade(FRenderer);
   FMarks.Draw(FHero, FField, FShake.Offset(scHero),
-    FShake.Offset(scMonsters));
+    FShake.Offset(scMonsters), MarksLight(AAlpha));
   FMarks.DrawRam(FRam, FShake.Offset(scWorld), AAlpha);
   var HeroShake := FShake.Offset(scHero);
   var HintAt: TSdlFPoint;

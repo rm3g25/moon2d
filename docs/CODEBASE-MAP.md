@@ -4935,7 +4935,10 @@ Health rows over the figures, drawn with the brush; built by `CreateHud` in
   (`HitWithin`); a hit extends the row, nothing flashes. A kill finishes it:
   the cells drop to zero over the dying figure and the row dissolves in 20
   ticks (`MonsterAlpha`).
-- `Draw(hero, field, heroShift, monsterShift)`: the rows ride their figures'
+- `Draw(hero, field, heroShift, monsterShift, light)`: `light` (3.0.153) -
+  what is left on the world, `TMoonGame.MarksLight`: the rows dim with the
+  death of TEK-R1; while it holds the field `TMonsterField.TickHeld` ages
+  the hits, so an enemy's row runs out. The rows ride their figures'
   shake channels - the brush draws past the sprite renderer's `Origin`, so the
   offsets are passed by hand. Drawn after the bullets, before the crosshair
   and the corner HUDs.

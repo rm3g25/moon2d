@@ -1,6 +1,7 @@
 # Moon 2D Remake - handoff notes (3.0.x: finishing after the 2008 mode left)
 
-Status at 2026-12-26: **3.0.152 - the smoke of the wounds is back** on
+Status at 2026-12-27: **3.0.153 - the rows of lives go dark with the
+world** in the death of TEK-R1. Before it, **3.0.152 - the smoke of the wounds is back** on
 TEK-R1, as it was in 3.0.150. Before it, **3.0.151 - the rage of TEK-R1**: two rows of lives,
 and between them the rim whirls up, the shell bursts and the bare eye
 gathers it back with lightning (`boss-1-rage.md`); its lives are the long

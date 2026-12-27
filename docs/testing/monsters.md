@@ -235,7 +235,7 @@ State: designed, not written - needs the stage. The shelf is the one of
 
 ## Monsters.Damage
 
-State: written, 14 tests (five more with 3.0.151). The expectations were
+State: written, 15 tests (five more with 3.0.151, one with 3.0.153). The expectations were
 checked on a Python mirror of the window. The unit is tried by
 `Tests\Monsters\Tests.Monsters.Damage.pas`, in three fixtures:
 `TDamageWindowTests` (the window alone, no room), `TCappedBossTests`
@@ -264,6 +264,7 @@ grenade volley) - not shots through the game.
 | `TestBetweenTheRowsNothingWoundsOrShoves` | a hundred blows: 120 lives, X the same | the bare eye is killed on the spot |
 | `TestBetweenTheRowsItHangs` | a hundred ticks with no bullets given: in its place | it flies off from under its shell, or shoots |
 | `TestABareEyeIsASmallerMark` | narrower without its shell | shots stop in the empty air about it |
+| `TestAHitAgesThoughTheBodyIsHeld` | five ticks held: the hit is past; no hit - none remembered | the row of an enemy hangs over it all through the boss's death |
 
 Left to the eye:
 
