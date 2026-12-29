@@ -98,7 +98,8 @@ hole" — people opened the door themselves and could not close it.
 
 ### Timeline of the catastrophe
 1. The Rift is opened. An energy surge; cave-ins in the far sections of
-   the base — including the route to the transmitter complex.
+   the base. The route to the transmitter complex still stands: it is
+   lost later, on level 4, before the hero's eyes.
 2. Selenean fauna emerges from the Rift. The personnel die.
 3. The Rift's energy jams the airwaves: transmitters physically cannot
    punch a signal through that background. The link to Earth and the
@@ -135,7 +136,7 @@ The hero transforms by means of stones.
   himself, on Selene. It is a mistake, but most likely there was no
   choice. Strictly, the hero needs no particular stone: he is an
   elemental and can take matter straight from his surroundings. What
-  this looks like on Selene is not decided; levels 7-9 will show.
+  this looks like on Selene is not decided; levels 6-8 will show.
 
 What the power of Selene gives: command of low-level beings such as the
 gravels, and the means to get past the terrible monsters of that side -
@@ -246,29 +247,34 @@ an epilogue through another's eyes.
 1. **Spaceport** — the base's transport hub. (done)
 2. **Tunnels** — service tunnels, the oxygen plant, Section A.
    Everything runs, nobody's home. Ends with the gravel trial. (done)
-3. **Residential sector** — quarters, mess hall, greenhouse. An empty
-   home is scarier than an empty factory. Expands the "residential
-   mini-complex" sign from level 1. Mechanically gentle — the entry
-   point into Phase 2.
-4. **Ore train** — the ore transporter, the road down to the mines and
-   the labs. A large train: interior plus roof sections.
-5. **Reactor** — emergency mode. Without power the Rift cannot be
-   stabilized and the crossing cannot be survived.
-6. **TRANSIT laboratories** — the epicenter of the catastrophe,
-   scientists' logs, the node map, the entrance to the Rift. The hero
-   enters out of desperation: the direct route to the transmitter is
-   buried, the Rift is the only corridor. The first controlled fast
-   travel in history. On foot.
-7. **Selene: surface** — the living Moon; a dead Earth hangs in the sky.
-8. **Selene: depths** — the heart of the living rock. Here the hero
+3. **Residential sector** — the satellite of level 1 falls on the
+   greenhouse; the hero comes into another dome, a residential one, and
+   climbs from the street to the railway station under its vault. The
+   boss is a living creature of Selene. An empty home is scarier than an
+   empty factory. Expands the "residential mini-complex" sign from
+   level 1. Mechanically gentle — the entry point into Phase 2.
+4. **The train** — a freight train from under the vault of the dome
+   toward the transmitter. On its roofs from the tail to the head. A
+   flying boss with a charge inside blows it up at the end, and the
+   cave-in buries the direct route to the transmitter, with the hero
+   there to see it.
+5. **TRANSIT laboratories** — the epicenter of the catastrophe,
+   scientists' logs, the node map, the entrance to the Rift; the Cordon
+   guards it. The hero looks for the tear between the worlds and enters
+   out of desperation: the direct route is buried, the Rift is the only
+   corridor. The first controlled fast travel in history. On foot.
+6. **Selene: surface** — the living Moon; a dead Earth hangs in the sky.
+7. **Selene: depths** — the heart of the living rock. Here the hero
    retrieves the **resonator** from TRANSIT's automated field camp
    (deployed there before the catastrophe). The resonator opens a node
    from the far side — without it a natural node is just a wall.
-9. **Selene: exodus** — the road to the exit node. Something big has
+8. **Selene: exodus** — the road to the exit node. Something big has
    realized its house has been broken into. A chase; dimension-shift.
-10. **Transmitter complex** — the exit node leads straight here
-    (crumpled sheets: three kilometers there — hundreds here). The
-    densest security, the warden that followed him through. The fight
+9. **Reactor** — the exit node leads straight to the transmitter's side
+   of the base (crumpled sheets: three kilometers there — hundreds here).
+   But the transmitter has no power, and the reactor that feeds it is in
+   emergency mode.
+10. **Transmitter complex** — the power is back. The densest security, the warden that followed him through. The fight
     with the warden, the data and the all-clear code sent to Earth.
 11. **Spaceport, to the left** — the epilogue, months later. The player
     controls the second elemental. He lands at the same place as level 1
@@ -325,13 +331,13 @@ to other games of the universe.
 
 ## 12. Open questions
 
-- Names and kinds of new monsters for Selene (levels 7–9).
+- Names and kinds of new monsters for Selene (levels 6–8).
 - The name/appearance of the final warden.
 - People: names of scientists for the logs; the hero's name (whether he
   needs one at all).
-- The exact look of the dimension-shift on levels 9–10.
+- The exact look of the dimension-shift on levels 8–9.
 - The power of Selene: an object or the matter of the surroundings, and
-  on which level (7-9) the hero takes it.
+  on which level (6-8) the hero takes it.
 - The forms: `plans/hero-forms.md` records "five forms besides the ice
   one"; three are named (ice, moon, Selene). Which are the rest - or is
   the number out of date.

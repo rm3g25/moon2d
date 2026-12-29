@@ -1,7 +1,7 @@
-# Big rooms: a screen larger than the frame (step 6 after 3.0)
+# Big rooms: a screen larger than the frame (after the train)
 
 Status: an idea (2026-11-07) with an assessment against the code the
-same day; sixth of the six steps after 3.0 (`ROADMAP.md`). Nothing built.
+same day; after the first new levels (`ROADMAP.md`). Nothing built.
 
 ## The idea (decided 2026-11-07)
 A half-scroller. One screen of a level - a room - is larger than the

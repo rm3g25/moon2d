@@ -28,16 +28,16 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 
 | file | what |
 |---|---|
-| `video-sprites.md` | step 1: the hero and the monsters from AI video on a green screen, the utility that cuts the frames |
-| `wide-frame.md` | step 2: the 21x12 frame, a 4:3 level centered in it; what is in place and what is still hard-wired |
-| `level-editor.md` | step 3: the editor on the game's own renderer, the assistant chat inside it, generation by reference |
-| `level-3.md` | step 4: the residential sector, the first wide level |
+| `video-sprites.md` | 3.1: the hero and the monsters from AI video on a green screen, the utility that cuts the frames |
+| `wide-frame.md` | 3.2: the 21x12 frame, a size of its own for any screen; what is in place and what is still hard-wired |
+| `level-editor.md` | 3.3: editing the levels inside the game; the separate editor, set aside |
+| `level-3.md` | 3.3: the residential sector - the dome from inside, retrowave, from the street up to the station |
 | `level3-opening.md` | the opening of level 3: the satellite falls on the greenhouse; the scene settled on its stand, the ball, the key E |
-| `train-level.md` | step 5: the ore train on the belt and the living backdrop of arena 3 |
-| `big-rooms.md` | step 6: a room larger than the frame, the camera over it; the assessment against the code |
+| `train-level.md` | level 4: the train - waves on the roofs, the half-boss, the run back over the mined wagons |
+| `big-rooms.md` | a room larger than the frame, the camera over it; the assessment against the code |
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |
 | `selene-menu.md` | the menu moon becoming Selene; the texture is done |
-| `wad-packing.md` | one container for the resources |
+| `wad-packing.md` | one container for the resources; the weight of the game and WebP |
 | `cinematics.md` | video played over the game with true transparency: the transmit-and-add frame, the player, the matte pipeline, the ways rejected; TEK-R1 has left it for code (`mechanics/boss-1-death.md`) |
 
 ## The mechanics

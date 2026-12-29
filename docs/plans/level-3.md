@@ -1,35 +1,58 @@
-# Level 3: the residential sector (step 4 after 3.0)
+# Level 3: the residential sector (version 3.3)
 
-Status: a direction, not a design (2026-10-05); fourth of the six steps
-after 3.0 (`ROADMAP.md`). The first level built in the editor
-(`level-editor.md`) and the first wide one (`wide-frame.md`). Nothing
-built; the lore is `lore/LORE.md`, section 9, item 3.
+Status: the story and the look are laid down (2026-12-28); no screens
+yet, nothing built. The first level built wide from its first screen
+(`wide-frame.md`). The opening scene has its own file and stand,
+`level3-opening.md`. The lore is `lore/LORE.md`, section 9, item 3.
 
 ## What it is
-Quarters, the mess hall, the greenhouse. An empty home is scarier than
-an empty factory; the "residential mini-complex" sign of level 1 comes
-true here. Mechanically gentle - the entry into phase 2. Its new code is
-the wide screen itself.
+Living quarters under a dome. An empty home is scarier than an empty
+factory; the "residential mini-complex" sign of level 1 comes true here.
+Mechanically gentle - the entry into phase 2.
 
-## Decided so far
-- **The look** (2026-10-05): the design is not restricted. The loading
-  station was rusty, so the city is a bit Tron-like - modern, retrowave -
-  yet the place must feel creepy. The concept accepted for now, still
-  being thought over: a home still waiting for its residents; dread
-  without a new alien faction.
-- **The opening** (2026-10-05): the level starts with an incident -
-  something falls, the satellite of level 1 for instance, the way the
-  plane falls at the start of the first Duke Nukem level. Settled on a
-  stand (2026-12-28): it is that satellite, on the farm's dome -
-  `level3-opening.md`.
-- **The boss** (the ladder of 2026-10-02): at least twice the size of the
-  level 1 wheel; the bosses grow gradually from here, giants on levels
-  5-6.
+## Decided
+- **The way in.** The satellite kills the farm's dome
+  (`level3-opening.md`); the hero goes into the door of the house on the
+  road and comes out inside another dome. There are many domes, as level 2
+  showed; this one has not been seen yet. It is built like the main dome
+  behind the fight with the Ram.
+- **The dome from the inside**, with its beams over the city.
+- **The sun works as on Earth** here: it colours the sky.
+- **The look and the music** are new retrowave and Tron: Legacy. Strips of
+  light on the houses, signs; nothing rusty any more. The only level that
+  is this look entirely.
+- **From the street up.** The hero starts at the bottom, on the street, and
+  climbs by degrees: balconies, heights, perhaps cranes. Among the
+  references is the first level of Darkwing Duck.
+- **The goal** is the railway: to board the train that goes to the
+  transmitter. The line begins in the sky, the station is up there and the
+  train is waiting.
+- **The boss** is from Selene, alive and screaming; a little smaller than
+  the Ram, with a character of its own and metamorphoses, several stages.
+  What it is, is still a secret. (This replaces "at least twice the wheel
+  of level 1".)
+- The place must feel creepy: a home still waiting for its residents,
+  dread without a new alien faction (2026-10-05).
 - Levels 1-2 are not touched for it.
 
-## Before the first screen
+## Proposed, not decided
+- **The sunset that stays.** The sky of the dome is a programme, stuck on
+  the evening. The beams cut the sun into stripes - the sun of retrowave
+  by itself. Where a section of the sky is dead - black, and stars.
+- **The house greets you**, and this is the level's new code: strips light
+  up under the feet, signs say hello, windows come on for whoever is near.
+  So a window that lights where the hero is not gives a monster away.
+- **The end**: the boss holds the station, which is why the train has not
+  left; then the doors shut and the train goes. Level 4 begins on the
+  move.
+- The stations and the monorail between the domes are in the backdrop of
+  the chase already (`mechanics/chase-backdrop.md`, "The monorail").
+
+## Open
+- Did people live in this dome and die, or had they not moved in yet?
+- The name of Selene is kept from the player on level 2 on purpose; the
+  boss must not say it.
 - The style of the tiles and the backdrops of levels 3+ (`ROADMAP.md`,
-  phase 3, open) - settled here, before the editor draws anything.
-- The frame contract of the hero and the monsters (`video-sprites.md`) -
-  if the new sprites arrive before level 3, they arrive in this level's
-  size.
+  phase 3) - settled before the first screen.
+- The new sprites of the hero and the monsters come before this level
+  (3.1), so they arrive here in their final size.

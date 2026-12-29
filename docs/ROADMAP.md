@@ -164,43 +164,36 @@ e) **`TMoonGame`** - about 3600 lines: 154 methods, about 110 fields, as
    ticks on every screen, no crash) - a separate command beside
    `run-tests.cmd`, after the loading of a level moves out.
 
-## After 3.0: the order (decided 2026-11-07)
+## After 3.0: the order (decided 2026-11-07, by versions 2026-12-30)
 
-Six steps, each with its plan. Levels 1-2 stay as they are through all of
-them; the rule of phase 2 holds for every level: each one brings new
-code, not only new files.
+Each step has its plan. Levels 1-2 stay as they are through all of them,
+but for the arenas widened in 3.2; the rule of phase 2 holds for every
+level: each one brings new code, not only new files.
 
-1. **The hero and the monsters from video** - `plans/video-sprites.md`.
-   The living things redrawn from AI video on a green screen, and the
-   utility that cuts the frames. First because its one hard decision - the
-   frame contract of a sprite - touches hitboxes and timings, and that is
-   settled before anything is drawn around it; the frame below does not
-   depend on it.
-2. **The wide frame** - `plans/wide-frame.md`. The frame grows to 21x12
-   (672x384); a 4:3 level sits centered in it. The mechanics do not
-   change.
-3. **The level editor with an assistant inside** - `plans/level-editor.md`.
-   For building level 3; an assistant chat that helps build, not one that
-   generates levels.
-4. **Level 3** - `plans/level-3.md`; its opening scene, settled on a
-   stand - `plans/level3-opening.md`. The first wide level, built in the
-   editor on a clean sheet.
-5. **The train level** - `plans/train-level.md`. Level 4; what it needs
-   exists after arena 3 - the belt of the chase and the living backdrop.
-6. **Big rooms** - `plans/big-rooms.md`. A room larger than the frame
+1. **3.1: the hero and the monsters from video** -
+   `plans/video-sprites.md`. The hero in his plain, ice and moon forms and
+   two monsters or so, redrawn from AI video, and the utility that turns a
+   video into an `.mset`. First because its one hard decision - the frame
+   contract of a sprite - touches hitboxes and timings, and that is
+   settled before anything is drawn around it. Before it, the large art
+   goes over to WebP (`plans/wad-packing.md`, "The weight"): the frames
+   will come in hundreds.
+2. **3.2: the wide frame** - `plans/wide-frame.md`. The frame grows to
+   21x12 (672x384) and any SCREEN may have a grid of its own; the arena of
+   the disc is widened as the trial.
+3. **3.3 and on: the new levels and their tools.** Editing inside the game
+   - `plans/level-editor.md`; **level 3** - `plans/level-3.md`, its opening
+   scene, settled on a stand - `plans/level3-opening.md`; then **the
+   train**, level 4 - `plans/train-level.md`.
+4. **Big rooms** - `plans/big-rooms.md`. A room larger than the frame
    (3x3 frames, say), the camera over it; from level 5 or so.
 
-Two notes on the order, proposed 2026-11-07 and not decided:
-- step 2 and step 6 meet at the same place - `Game.Space` (`Screen*`
-  against `Frame*`) and the same 157 uses of the screen size in 28
-  units; if step 2 already makes the room size a property of the level
-  with the camera standing at 0, those uses are visited once, not twice.
-  Separate commits all the same: first the frame, then the size from the
-  level;
-- the level format of step 3 should carry the room size in frames from
-  its first day (1x1 everywhere for now) and the editor a canvas that can
-  be larger than the frame; otherwise step 6 reopens both the format and
-  the editor.
+A note on the order, proposed 2026-11-07 and not decided: the wide frame
+and the big rooms meet at the same place - `Game.Space` (`Screen*`
+against `Frame*`) and the same 157 uses of the screen size in 28 units; if
+3.2 already makes the size a property of the screen with the camera
+standing at 0, those uses are visited once, not twice. Separate commits
+all the same.
 
 Beside the steps, in its own lane: the restyle of the 3.0 debt above,
 and the ideas below when a level asks for them.

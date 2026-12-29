@@ -1,8 +1,8 @@
-# The wide frame (step 2 after 3.0)
+# The wide frame (version 3.2)
 
-Status: planned (2026-09-27), step by step, no dates; second of the six
-steps after 3.0 (`ROADMAP.md`), after the sprites from video. Not built; what is built already is
-listed at the end.
+Status: planned (2026-09-27), step by step, no dates; after the sprites
+from video (`ROADMAP.md`). Not built; what is built already is listed at
+the end.
 
 ## Why
 More play area: the player sees where he jumps and who waits before he
@@ -22,6 +22,19 @@ simply torn down and drawn anew. Until then both formats live, and the
 proportion of the window must not jump - that is the work of the frame
 below.
 
+### A screen of its own size (decided 2026-12-30)
+The size belongs to the SCREEN, not to the level: any screen may have its
+own number of cells across and down. The picture stays 672x384 and a
+smaller screen stands centered in it; a screen larger than the frame needs
+a camera and is `big-rooms.md`, not this.
+
+The trial is the arena of the disc (level 1, the last screen): the same
+fight, only wider. The arenas of the Ram may follow. This goes past the
+scope above for arenas alone; the other screens of levels 1-2 stay 4:3.
+
+**The walls part.** The screen before is narrow and the arena is wide: on
+the way in, the side bars draw apart. A corridor becomes an arena.
+
 ## The order
 1. **The wide frame** - a separate preparation, the mechanics of the game
    do not change. The logical frame is always 672x384. A 4:3 level is
@@ -33,14 +46,13 @@ below.
    672x384 x2). Under this stands the `Origin` of the sprite renderer
    (the shake works through it already); to finish: the mouse (minus the
    shift), the HUD brush and the health rows (they draw past `Origin`).
-2. **The screen size from the level** - BEFORE the editor, so that the
-   editor takes its grid from the data from its first day and knows both
-   4:3 and wide.
-3. **The level editor** (`level-editor.md`).
+2. **The size from the screen's data** - BEFORE the editing, so that it
+   takes its grid from the data from its first day and knows both 4:3 and
+   wide. Then the arena of the disc, wider.
+3. **The editing of levels**, inside the game (`level-editor.md`).
 4. **Level 3 - the first wide level** (`level-3.md`); the wide screen is
-   its new code, by the rule "every level brings new code"; the editor is
-   run in on a clean sheet.
-5. Levels 1-2 anew in the wide format - later, with a run-in editor, by
+   its new code, by the rule "every level brings new code".
+5. Levels 1-2 anew in the wide format - later, by
    tearing down and drawing anew (not by widening: see the scope above).
 
 ## Already in place
@@ -55,7 +67,7 @@ below.
 ## Still hard-wired (constants, not a property of the level)
 - `ScreenCols` / `ScreenRows` and `ScreenWidth` / `ScreenHeight` are
   constants of `Game.Space`, the logical size of SDL is set once at
-  start - to become a property of the level (`GridWidth` / `GridHeight`
+  start - to become a property of the screen (`GridWidth` / `GridHeight`
   are there already), the SDL size set on load;
 - the cell oracles `ScreenCols * x / ScreenWidth` in `Hero`, `Monsters`
   and the game - to read `FLevel` once the size moves into the level;

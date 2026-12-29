@@ -1,7 +1,9 @@
-# The hero and the monsters from video (step 1 after 3.0)
+# The hero and the monsters from video (version 3.1)
 
-Status: planned (2026-10-02, 2026-10-10), no dates; first of the six
-steps after 3.0 (`ROADMAP.md`, order decided 2026-11-07). Not built. The hero's look itself is a
+Status: planned (2026-10-02, 2026-10-10), no dates; the first version
+after 3.0 (`ROADMAP.md`). In it (2026-12-30): the hero plain, in ice and
+in the moon form, two monsters or so, and the utility from a video to an
+`.mset`. Not built. The hero's look itself is a
 separate thread (the HD hero, modelled on the hero of Dark Planet).
 
 ## Why
@@ -37,8 +39,16 @@ first, packing into an `.mset`. The successor of
 transparency normalized, then the sheet. Claude does not generate the
 art - it builds the pipe around the generation.
 
+## Known limits
+- A picture changes only on a tick: 33 a second at most, and a walk is
+  shorter than it seems. Today's cycle is 8 frames in 15 ticks
+  (`WalkFrameAdvance` 0.5), so at its pace no more than 15 different
+  frames can show; 30 frames need a cycle of 30 ticks and a stride twice
+  as long, or the feet slide.
+
 ## Open
-- The frame contract. 2008: a sprite of 32, Bound 8, `TAnimSet` 8+8, the
+- The frame contract, to be taken first. Proposed: the body for collisions
+  apart from the picture, the number of frames and their pace from data. 2008: a sprite of 32, Bound 8, `TAnimSet` 8+8, the
   hero's 24 frames. Dense walks do not fit it; changing it after 2.x is
   allowed, but it is a decision about gameplay (hitboxes, timings), not
   about a picture - to be taken here, before the first monster is cut.

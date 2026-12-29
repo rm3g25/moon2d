@@ -1,9 +1,37 @@
-# The level editor with an assistant inside (step 3 after 3.0)
+# Editing the levels (version 3.3)
 
-Status: planned; the editor decided 2026-09 to 2026-10, the assistant
-decided 2026-11-07, its architecture proposed the same day and not
-decided. Third of the six steps after 3.0 (`ROADMAP.md`). Not built; a
-third project in `Moon2D.groupproj` is reserved for it.
+Status: turned 2026-12-30 from a separate editor to an edit mode inside
+the game. Not built. What was decided for the separate editor (2026-09 to
+2026-11) stands below, set aside, not struck.
+
+## The turn (2026-12-30)
+A level is no longer a row of screens. The fight with the Ram is one
+screen and ten minutes of play, all of it in code; the train and the dome
+are to be the same. An editor able to show them would be the game over
+again - and the game shows them already. So the work is divided:
+- **the great scenes** (the Ram, the train, the opening of level 3) are
+  made on a stand and in code; no editor touches them;
+- **the ordinary screens** are drafted in the JSON from a sketch and then
+  moved about by hand, in the game itself.
+
+The edit mode is a unit of its own under `DEBUGKEYS`, by steps, each of
+use without the next:
+1. **Two keys.** Read the level again from the disk, with no restart. And
+   copy what is under the cursor - the screen, the id, the coordinates -
+   to be pasted into a chat.
+2. **The mouse.** Drag objects, monsters, lights and pads; undo; save into
+   the same `levelN.json`, changing only what was moved, so that the diff
+   stays readable.
+3. **The brush** for the matter map, and a palette of objects.
+
+Numbers - brightness, delays and the rest - stay in the JSON, read again
+by the first key. Put off: the assistant's chat, the generation of
+pictures, the layer of commands. The trap: two hands in one JSON - one
+side commits before the other edits.
+
+---
+
+# Set aside: the separate editor with an assistant inside
 
 ## Why
 Levels 3-10 have to be made of something, and they are built by hand,

@@ -9150,6 +9150,11 @@ satellite on the farm's dome, the reference of its numbers
 `build_art.py` - cuts `art.js` out of the stand of the chase and the game's
 sets. Pillow, playwright with Chrome, ffmpeg.
 
+### `tools/train-crash/`
+`stand/` - the page the wagon crash of level 4 was settled on
+(`docs/plans/train-level.md`): `crash.js` the renderer and the scene, a pure
+function of time, `art.js` the cut art, `snd.mp3` the mix.
+
 ### `tools/sounds/discdeath.py`
 `discfall.wav`, `discblast.wav`, `disceye.wav` - the death of TEK-R1; the
 blast is laid over four sounds already in `bin/sounds`. Borrows

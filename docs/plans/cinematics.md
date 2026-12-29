@@ -368,6 +368,9 @@ What to watch:
   hole under the blue witness; the second witness is there for that.
 
 ### The train crash, level 4
+(Left for code, 2026-12-25: the wagon is a mesh drawn live, as the disc's
+death is - `tools/train-crash/stand`, `train-level.md`.)
+
 A big monster, perhaps a half-boss, is shot down and falls on the front
 of the wagon at the end of the screen; the wagon breaks off the train
 and is thrown up by its rear. The clip ends on the wreck, which stays

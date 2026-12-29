@@ -1,8 +1,8 @@
 # The opening of level 3: the satellite falls on the greenhouse
 
 Status: the look is settled on a stand (2026-12-28); nothing is in the
-game yet. Part of step 4 (`level-3.md`), and it needs the wide frame of
-step 2 (`wide-frame.md`). The stand is the reference, number for number:
+game yet. Part of 3.3 (`level-3.md`), and it needs the wide frame of
+3.2 (`wide-frame.md`). The stand is the reference, number for number:
 `tools/level3-opening/stand`, open `index.html`. The scene is drawn live
 by code, not by a video, as the death of TEK-R1 is
 (`mechanics/boss-1-death.md`).
