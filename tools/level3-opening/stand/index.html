@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Спутник и теплица</title>
+<meta name="claude:search" content="Стенд сцены для игры Moon2D: спутник падает на стеклянный купол теплиц, купол держит секунду, трескается и рушится. Герой ходит по дороге и по клавише E входит в дверь. Сцену можно проиграть со звуком, замедлить и промотать ползунком в обе стороны. Тёмная лунная картинка, под ней пульт и список моментов.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#0a0908;--ink:#eee4d8;--dim:#a89a8b;--line:#3a322b;--hot:#ffb040}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:#1a1613;border:1px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer;border-radius:4px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&display=swap"></head>
+<body>
+<style>
+.stage{position:relative;background:#000;max-width:calc((100svh - 190px)*1.75);margin:0 auto}
+.stage canvas{display:block;width:100%;aspect-ratio:7/4}
+#start{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:transparent;font-size:20px;font-weight:600}
+#start span{background:rgba(10,9,8,.78);border:1px solid var(--hot);border-radius:4px;padding:12px 22px}
+.stage:fullscreen{max-width:none;display:grid;place-items:center}.stage:fullscreen canvas{width:min(100vw,175vh)}
+</style>
+<div class="stage" id="stage"><canvas id="view" width="1890" height="1080"></canvas><button id="start"><span id="word">Загружаю</span></button></div>
+<style>
+main{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#at{flex:1 1 240px;height:44px;accent-color:var(--hot)}output{font-variant-numeric:tabular-nums;width:4.5em}
+#marks,#hull{margin-top:12px}.pick{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px dashed var(--hot);border-radius:4px;cursor:pointer}.pick input{position:absolute;width:1px;height:1px;opacity:0}.pick:focus-within{outline:2px solid var(--hot);outline-offset:2px}#pad{margin-bottom:10px}#pad button{flex:1 1 0;min-height:56px;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}h1{font-size:22px;line-height:1.2;margin:22px 0 6px}p{margin:0;max-width:66ch;color:var(--dim)}
+</style>
+<main>
+<div class="row" id="pad"><button data-k="left" aria-label="Влево">&#9664;</button><button data-k="right" aria-label="Вправо">&#9654;</button><button data-k="use">E</button></div>
+<div class="row"><button id="play">Играть</button><input id="at" type="range" min="0" max="24" step="0.01" value="0" aria-label="Секунда сцены"><output id="sec">0.0 с</output></div>
+<div class="row" id="rates" style="margin-top:8px"><button data-r="1" aria-pressed="true">1x</button><button data-r="0.5" aria-pressed="false">0.5x</button><button data-r="0.2" aria-pressed="false">0.2x</button><button id="mute" aria-pressed="true">Звук</button><button id="full">Во весь экран</button></div>
+<div class="row" id="marks"></div>
+<div class="row" id="hull"><button id="close" aria-pressed="false">Спутник крупно</button><label class="pick">Примерить свою обшивку<input id="file" type="file" accept="image/*"></label><button id="own" hidden>Вернуть временную</button></div>
+<h1>Спутник и теплица</h1>
+<p>Открытие третьего уровня Moon2D, третья сборка. Героем управляешь ты: стрелки и E, на телефоне кнопки под картинкой. Дверь откроется, когда осядет пыль. Обшивка спутника пока временная: выбери картинку, и она натянется на шар. Картинка остаётся у тебя в браузере.</p>
+</main>
+<script src="art.js"></script><script src="gl.js"></script><script src="scene.js"></script><script src="ball.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const MARKS = [['Начало', 0], ['Падает', T.spark], ['Удар', T.hit - 0.35], ['Обвал', T.fall - 0.15], ['Взрыв', T.crash - 0.2], ['Взвесь', T.crash + 0.9], ['Сажа', T.soot + 1], ['Дверь', T.door - 1]];
+const CUES = [['chargerush', T.spark + 0.3, 0.6], ['platform', T.hit, 0.9], ['hullgroan', T.hit + 0.3, 0.9], ['ragebreak', T.fall - 0.05, 0.8], ['hullbreak', T.fall + 0.1, 0.8], ['discblast', T.crash, 1], ['stonefall', T.burst - 0.2, 1], ['padclack', T.door - 0.5, 0.6], ['shelflatch', T.door, 0.9]];
+const keys = { left: false, right: false };
+let now = 0, playing = false, rate = 1, last = 0, ready = false, audio, muffle, sounds = {}, muted = false, live = [];
+function hush() { live.forEach(s => { try { s.stop(); } catch (e) {} }); live = []; }
+async function wake() {
+  if (audio) { audio.resume(); return; }
+  const Kind = window.AudioContext || window.webkitAudioContext; if (!Kind) return;
+  audio = new Kind(); muffle = audio.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 18000; muffle.connect(audio.destination);
+  for (const n in SND) { const raw = Uint8Array.from(atob(SND[n].split(',')[1]), c => c.charCodeAt(0)); audio.decodeAudioData(raw.buffer, b => { sounds[n] = b; }, () => {}); }
+}
+function sound(from, to) {
+  if (!audio || muted) return;
+  // the air leaves, and the sound with it; the door brings its own
+  muffle.frequency.value = 18000 * Math.pow(0.03, ease(span(to, T.crash + 0.5, 2.6)) * (1 - span(to, T.door - 0.7, 0.2)));
+  for (const [n, at, level] of CUES) if (at >= from && at < to) ring(n, level);
+}
+function ring(n, level) {
+  if (!audio || muted || !sounds[n]) return;
+  const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = sounds[n]; s.playbackRate.value = Math.max(0.35, rate); g.gain.value = level; s.connect(g); g.connect(muffle); s.start(); live.push(s);
+}
+// the hero's own time: he is the player's in every second of the scene
+function walk(dt, was) {
+  if (hero.enter !== null) {
+    hero.enter += dt; hero.steps += dt; hero.x += (DOORX - hero.x) * Math.min(1, dt * 9);
+    if (hero.enter - dt < 0.95 && hero.enter >= 0.95) ring('shelflatch', 0.9);
+    if (hero.enter > 2.6) { set(false); now = T.end; $('word').textContent = 'Ещё раз'; $('start').hidden = false; }
+    return;
+  }
+  const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  hero.walks = way !== 0; if (way) { hero.left = way < 0; hero.steps += dt; } else hero.steps = 0;
+  if (was < T.crash + 0.35 && now >= T.crash + 0.35) hero.push = -48;
+  hero.push *= Math.exp(-dt * 3.4); hero.x = clamp(hero.x + (way * 66 + hero.push) * dt, 2, W - 34);
+}
+function useIt() {
+  if (!playing || hero.enter !== null || !atDoor()) return;
+  if (now >= T.door + 0.3) hero.enter = 0; else { hero.knock = now; ring('padclack', 0.5); }
+}
+let near = false, spinning = 0;
+function closeUp(on) { near = on; $('close').setAttribute('aria-pressed', on); if (on) { set(false); $('start').hidden = true; } else show(); }
+function show() {
+  if (near) { near = false; $('close').setAttribute('aria-pressed', false); } $('at').value = now; $('sec').textContent = Math.min(now, T.end).toFixed(1) + ' с'; drawScene(now); }
+function set(on) { playing = on; $('play').textContent = on ? 'Пауза' : 'Играть'; if (!on) hush(); }
+function tick(stamp) {
+  const dt = Math.min(0.1, (stamp - last) / 1000); last = stamp;
+  if (playing) { const was = now; now += dt * rate; walk(dt * rate, was); sound(was, now); show(); }
+  if (near) drawCloseUp(spinning += dt * rate);
+  requestAnimationFrame(tick);
+}
+function go() { if (!ready) return; wake(); $('start').hidden = true; if (hero.enter !== null) { now = 0; hero.enter = null; } if (now === 0) { hero.x = 136; hero.left = false; hero.push = 0; hero.knock = -9; } set(true); }
+$('start').onclick = go; $('play').onclick = () => playing ? set(false) : go();
+$('view').onclick = () => playing ? set(false) : go();
+$('at').oninput = e => { hush(); now = +e.target.value; hero.enter = null; hero.knock = -9; $('start').hidden = true; set(false); show(); };
+$('rates').onclick = e => { const r = e.target.dataset.r; if (!r) return; rate = +r; document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b === e.target)); };
+$('mute').onclick = () => { muted = !muted; $('mute').setAttribute('aria-pressed', !muted); if (muted) hush(); };
+$('full').onclick = () => { const s = $('stage'), f = s.requestFullscreen || s.webkitRequestFullscreen; if (document.fullscreenElement) document.exitFullscreen(); else if (f) Promise.resolve(f.call(s)).catch(() => {}); };
+MARKS.forEach(([name, at]) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { hush(); hero.enter = null; hero.knock = -9; now = at; go(); }; $('marks').append(b); });
+const CODES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => { if (CODES[e.code]) { keys[CODES[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyE' && !e.repeat) useIt(); });
+addEventListener('keyup', e => { if (CODES[e.code]) keys[CODES[e.code]] = false; });
+addEventListener('blur', () => { keys.left = keys.right = false; });
+document.querySelectorAll('[data-k]').forEach(b => {
+  const k = b.dataset.k; b.oncontextmenu = e => e.preventDefault();
+  if (k === 'use') { b.onclick = useIt; return; }
+  b.onpointerdown = e => { keys[k] = true; b.setPointerCapture(e.pointerId); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { keys[k] = false; };
+});
+$('close').onclick = () => { if (ready) closeUp(!near); };
+$('file').onchange = e => { const f = e.target.files[0]; if (!f || !ready) return; const i = new Image(), url = URL.createObjectURL(f); i.onload = () => { setHull(fitHull(i)); URL.revokeObjectURL(url); $('own').hidden = false; closeUp(true); }; i.src = url; e.target.value = ''; };
+$('own').onclick = () => { setHull(paintHull()); $('own').hidden = true; closeUp(true); };
+window.seek = t => { now = t; set(false); $('start').hidden = true; show(); };
+(async () => {
+  if (!initGL($('view'))) { $('word').textContent = 'Тут нет WebGL, сцена не нарисуется'; return; }
+  await Promise.all(Object.entries(ART).map(([n, src]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { addTexture(n, i); ok(); }; i.onerror = () => no(n); i.src = src; })));
+  makeTextures(); setHull(paintHull()); build(); ready = true; $('word').textContent = 'Уронить спутник'; show(); requestAnimationFrame(tick); window.ready = true;
+})();
+}
+</script>
+</body></html>

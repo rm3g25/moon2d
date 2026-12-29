@@ -9142,6 +9142,14 @@ nothing in the game reads the result yet. numpy + scipy + pillow.
 `boss1-disc.mset` and replaces its own on another run. numpy, Pillow.
 `stand/` - the page the scene was settled on, the reference of its numbers.
 
+### `tools/level3-opening/`
+`stand/` - the page the opening of level 3 was settled on, the fall of the
+satellite on the farm's dome, the reference of its numbers
+(`docs/plans/level3-opening.md`): `gl.js` the renderer, `scene.js` the scene,
+`ball.js` the satellite, `art.js` the cut art.
+`build_art.py` - cuts `art.js` out of the stand of the chase and the game's
+sets. Pillow, playwright with Chrome, ffmpeg.
+
 ### `tools/sounds/discdeath.py`
 `discfall.wav`, `discblast.wav`, `disceye.wav` - the death of TEK-R1; the
 blast is laid over four sounds already in `bin/sounds`. Borrows

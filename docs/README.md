@@ -32,6 +32,7 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 | `wide-frame.md` | step 2: the 21x12 frame, a 4:3 level centered in it; what is in place and what is still hard-wired |
 | `level-editor.md` | step 3: the editor on the game's own renderer, the assistant chat inside it, generation by reference |
 | `level-3.md` | step 4: the residential sector, the first wide level |
+| `level3-opening.md` | the opening of level 3: the satellite falls on the greenhouse; the scene settled on its stand, the ball, the key E |
 | `train-level.md` | step 5: the ore train on the belt and the living backdrop of arena 3 |
 | `big-rooms.md` | step 6: a room larger than the frame, the camera over it; the assessment against the code |
 | `hero-forms.md` | several forms and henshins, the third kind of bullet |

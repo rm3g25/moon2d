@@ -112,7 +112,9 @@ of the camera through the city takes its place.
 - **The gate in 3.0**: shut, a decoration; a status lamp over it, red, goes
   amber on the logo's flare - "soon", not "never". It opens at the start of
   level 3, which begins on this picture without the pit and the barge: the
-  gate is the door to the right there.
+  gate is the door to the right there. (Superseded 2026-12-28: in level 3
+  the facade stands at the left edge, mirrored, and the hero goes into it
+  after the satellite's fall - `plans/level3-opening.md`.)
 - **On the stand**: the mode "the flight", the switches "the gate's
   facade" and "its lamp amber"; `gate.png` dropped on the stage draws the
   generation (`GateArt`: its shade, its lamp housing's place in its

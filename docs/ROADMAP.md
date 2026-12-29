@@ -182,7 +182,8 @@ code, not only new files.
 3. **The level editor with an assistant inside** - `plans/level-editor.md`.
    For building level 3; an assistant chat that helps build, not one that
    generates levels.
-4. **Level 3** - `plans/level-3.md`. The first wide level, built in the
+4. **Level 3** - `plans/level-3.md`; its opening scene, settled on a
+   stand - `plans/level3-opening.md`. The first wide level, built in the
    editor on a clean sheet.
 5. **The train level** - `plans/train-level.md`. Level 4; what it needs
    exists after arena 3 - the belt of the chase and the living backdrop.

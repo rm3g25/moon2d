@@ -19,7 +19,9 @@ the wide screen itself.
   without a new alien faction.
 - **The opening** (2026-10-05): the level starts with an incident -
   something falls, the satellite of level 1 for instance, the way the
-  plane falls at the start of the first Duke Nukem level.
+  plane falls at the start of the first Duke Nukem level. Settled on a
+  stand (2026-12-28): it is that satellite, on the farm's dome -
+  `level3-opening.md`.
 - **The boss** (the ladder of 2026-10-02): at least twice the size of the
   level 1 wheel; the bosses grow gradually from here, giants on levels
   5-6.
