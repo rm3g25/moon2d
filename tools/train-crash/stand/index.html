@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Крушение поезда - стенд</title>
+<meta name="claude:search" content="Интерактивный стенд Moon2D: крушение вагона, которое считается кодом в реальном времени. Робот падает на вагон, вагон сминается, встаёт на нос и переворачивается. Можно листать время, замедлять, менять место удара и включать сетку. Train crash cinematic, real-time 3D mesh, procedural explosion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0a0c;--ink:#f3ebe2;--dim:#b3a79b;--line:#39322f;--hot:#ff9a3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:calc(100vh - 190px);object-fit:contain;background:#000;cursor:pointer}
+main{max-width:1240px;margin:auto;padding:14px 16px 28px}
+button{font:inherit;color:var(--ink);background:#1d191a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--hot)}button[aria-pressed=true],#play{background:var(--hot);color:#1a0f06;border-color:var(--hot);font-weight:700}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+.cues{position:relative;height:30px;font-size:14px}.cues button{position:absolute;min-height:28px;padding:0 6px;border:0;background:none;color:var(--dim);white-space:nowrap}.cues button:hover{color:var(--hot)}
+.hit{flex:1 1 260px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+#info{color:var(--dim);font-variant-numeric:tabular-nums}p{color:var(--dim);max-width:70ch;margin:16px 0 0}
+</style></head><body>
+<canvas id="cv" width="1920" height="1080" role="img" aria-label="Поезд на Луне, робот падает на вагон"></canvas>
+<main>
+<input id="time" type="range" min="0" max="1" step="0.001" value="0" aria-label="Время сцены">
+<div class="cues" id="cues"></div>
+<div class="row">
+<button id="play">Со звуком</button>
+<button data-v="1" aria-pressed="true">1x</button><button data-v="0.5" aria-pressed="false">0.5x</button><button data-v="0.2" aria-pressed="false">0.2x</button>
+<button id="mesh" aria-pressed="false">Сетка</button>
+<label class="hit">Куда упал робот<input id="ip" type="range" min="0.55" max="0.95" step="0.01" value="0.78"></label>
+<span id="info">Загрузка</span>
+</div>
+<p>Каждый кадр считается заново из арта и звуков игры: видео здесь нет. Сдвинь место удара - вагон помнётся и полетит иначе. Звук сведён под исходное место удара и скорость 1x.</p>
+</main>
+<audio id="snd" src="snd.mp3" preload="auto"></audio>
+<script src="art.js"></script><script src="crash.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),snd=$('snd');let t=0,run=false,speed=1,loud=false,last=0,fps=60,ready=false;
+const cues=[['Дуэль',()=>.3],['Сбит',()=>clock.screen(KILL)],['Удар',()=>clock.screen(HIT)],['Полёт',()=>clock.screen(flight.lift)],['Финал',()=>clock.screen(flight.land)]];
+const draw=()=>{const n=frame(clock.scene(t),+$('ip').value);$('time').value=t/clock.len;$('info').textContent=n.toLocaleString('ru')+' треугольников'+(run?', '+Math.round(fps)+' к/с':'')};
+const label=()=>$('play').textContent=run?'Пауза':t>=clock.len-.02?'Ещё раз':'Со звуком';
+const sync=()=>{if(run&&loud&&speed===1){snd.currentTime=t;snd.play().catch(()=>{})}else snd.pause();label()};
+const go=(on)=>{run=on;last=0;if(on){if(t>=clock.len-.02)t=0;requestAnimationFrame(tick)}sync();if(!on)draw()};
+function tick(now){if(!run)return;if(last){const d=Math.min(.1,(now-last)/1000);if(d>0)fps=fps*.92+.08/d;t+=d*speed;if(loud&&speed===1&&!snd.paused&&Math.abs(snd.currentTime-t)>.08)t=snd.currentTime}last=now;
+  if(t>=clock.len-.01){t=clock.len-.01;go(false);return}draw();requestAnimationFrame(tick)}
+const marks=()=>{$('cues').innerHTML=cues.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');const w=$('cues').clientWidth;let end=-9;[...$('cues').children].forEach((b,i)=>{let x=cues[i][1]()/clock.len*w;x=Math.min(Math.max(x,end),w-b.offsetWidth);b.style.left=x+'px';end=x+b.offsetWidth+4;b.onclick=()=>{t=cues[i][1]();sync();draw()}})};
+$('play').onclick=()=>{if(!ready)return;if(!run)loud=true;go(!run)};cv.onclick=()=>ready&&$('play').click();
+$('time').oninput=e=>{if(!ready)return;t=e.target.value*clock.len;if(run)go(false);else draw()};
+$('ip').oninput=e=>{if(!ready)return;setImpact(+e.target.value);marks();draw()};
+$('mesh').onclick=e=>{wire=!wire;e.target.setAttribute('aria-pressed',wire);if(ready&&!run)draw()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{speed=+b.dataset.v;document.querySelectorAll('[data-v]').forEach(q=>q.setAttribute('aria-pressed',q===b));if(ready)sync()});
+addEventListener('resize',()=>ready&&marks());
+boot(cv).then(()=>{ready=true;marks();if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=clock.screen(flight.lift+.35);draw();label()}else{t=0;go(true)}}).catch(e=>{$('info').textContent='Не запустился WebGL: '+e.message});
+}</script></body></html>
