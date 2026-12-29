@@ -181,10 +181,12 @@ level: each one brings new code, not only new files.
 2. **3.2: the wide frame** - `plans/wide-frame.md`. The frame grows to
    21x12 (672x384) and any SCREEN may have a grid of its own; the arena of
    the disc is widened as the trial.
-3. **3.3 and on: the new levels and their tools.** Editing inside the game
-   - `plans/level-editor.md`; **level 3** - `plans/level-3.md`, its opening
-   scene, settled on a stand - `plans/level3-opening.md`; then **the
-   train**, level 4 - `plans/train-level.md`.
+3. **3.3 and on: the new levels and their tools.** Editing inside the
+   game, with a fitting room for the buildings - `plans/level-editor.md`;
+   the way the new art is drawn - `plans/art-generation.md`; **level 3** -
+   `plans/level-3.md`, its opening scene, settled on a stand -
+   `plans/level3-opening.md`; then **the train**, level 4 -
+   `plans/train-level.md`.
 4. **Big rooms** - `plans/big-rooms.md`. A room larger than the frame
    (3x3 frames, say), the camera over it; from level 5 or so.
 

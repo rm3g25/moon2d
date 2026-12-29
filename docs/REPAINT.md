@@ -1,5 +1,8 @@
 # Repainting the old levels
 
+(The new levels, 3 and up, are to be drawn another way -
+`plans/art-generation.md`.)
+
 How a screen of levels 1-2 goes from the tile art of 2008 to HD art, and
 what was learned doing it. Written for a session that arrives cold: read
 this, then the last session of the journal at its end for where the

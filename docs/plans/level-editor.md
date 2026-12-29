@@ -24,6 +24,29 @@ use without the next:
    stays readable.
 3. **The brush** for the matter map, and a palette of objects.
 
+**And a fitting room before it** (2026-12-30; that a tool is needed is
+decided, its shape is proposed). Setting a drawn building on the grid was
+the heavy part of the repaint (`REPAINT.md`, "When the picture comes
+back", "Seating"): it is work on a picture, not on a level, and the game
+is no place for it. A page of its own, one building at a time:
+- drop the picture in; drag and scale it as a whole over the grid, with a
+  hero standing beside it for size; it is never resampled piece by piece;
+- mark one line that must lie on the grid - the floor, the roof - and one
+  length in cells; the scale and the place follow;
+- the matter is proposed from the alpha, cell by cell, and corrected with a
+  brush: solid, a deck, empty; cells where the picture and the matter part
+  by more than the hero's foot are shown;
+- a hero to walk and jump over it at once, by the numbers of the game;
+- out come the sprite for the `.mset` and a piece of JSON - the object and
+  its matter - which the level then places anywhere, as many times as
+  wanted.
+
+A building drawn to a plan of the grid (`art-generation.md`) comes here
+nearly ready: the size is confirmed and the matter is taken from the plan.
+
+So a building is fitted once and carries its matter with it; a screen is
+put together from such pieces in the edit mode of the game.
+
 Numbers - brightness, delays and the rest - stay in the JSON, read again
 by the first key. Put off: the assistant's chat, the generation of
 pictures, the layer of commands. The trap: two hands in one JSON - one

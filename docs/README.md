@@ -30,7 +30,8 @@ Not built. One file per thing, in the order of `ROADMAP.md`.
 |---|---|
 | `video-sprites.md` | 3.1: the hero and the monsters from AI video on a green screen, the utility that cuts the frames |
 | `wide-frame.md` | 3.2: the 21x12 frame, a size of its own for any screen; what is in place and what is still hard-wired |
-| `level-editor.md` | 3.3: editing the levels inside the game; the separate editor, set aside |
+| `level-editor.md` | 3.3: editing the levels inside the game, the fitting room for a building; the separate editor, set aside |
+| `art-generation.md` | before level 3: seamless surfaces, buildings held to a drawing on the grid, the first trial |
 | `level-3.md` | 3.3: the residential sector - the dome from inside, retrowave, from the street up to the station |
 | `level3-opening.md` | the opening of level 3: the satellite falls on the greenhouse; the scene settled on its stand, the ball, the key E |
 | `train-level.md` | level 4: the train - waves on the roofs, the half-boss, the run back over the mined wagons |
